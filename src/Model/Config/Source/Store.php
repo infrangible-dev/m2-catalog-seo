@@ -2,19 +2,24 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogSeo\Model\Config\Source;
 
 use Magento\Framework\Data\OptionSourceInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * The types of stores of schema.org for the structured data of the organization. The names are the English names of
+ * schema.org.
  */
 class Store implements OptionSourceInterface
 {
-    /** @var array */
-    private $stores = [
+    /** The names of the types by type. */
+    private const TYPES = [
         'AutoPartsStore'       => 'Auto Parts Store',
         'BikeStore'            => 'Bike Store',
         'BookStore'            => 'Book Store',
@@ -32,7 +37,7 @@ class Store implements OptionSourceInterface
         'HomeGoodsStore'       => 'Home Goods Store',
         'JewelryStore'         => 'Jewelry Store',
         'LiquorStore'          => 'Liquor Store',
-        'MensClothingStore'    => 'Mens Clothing Store',
+        'MensClothingStore'    => 'Men\'s Clothing Store',
         'MobilePhoneStore'     => 'Mobile Phone Store',
         'MovieRentalStore'     => 'Movie Rental Store',
         'MusicStore'           => 'Music Store',
@@ -48,28 +53,29 @@ class Store implements OptionSourceInterface
         'WholesaleStore'       => 'Wholesale Store'
     ];
 
+    /**
+     * Returns the types as options.
+     *
+     * @return list<array{value: string, label: string}>
+     */
     public function toOptionArray(): array
     {
         $options = [];
 
-        foreach ($this->stores as $value => $label) {
-            $options[] = [
-                'value' => $value,
-                'label' => $label
-            ];
+        foreach (self::TYPES as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label];
         }
 
         return $options;
     }
 
+    /**
+     * Returns the names of the types by type.
+     *
+     * @return array<string, string>
+     */
     public function toArray(): array
     {
-        $options = [];
-
-        foreach ($this->stores as $value => $label) {
-            $options[ $value ] = $label;
-        }
-
-        return $options;
+        return self::TYPES;
     }
 }

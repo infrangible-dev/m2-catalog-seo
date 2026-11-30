@@ -2,106 +2,58 @@
 
 declare(strict_types=1);
 
-namespace Infrangible\CatalogSeo\Plugin\Framework\View\Page;
-
-use Infrangible\Core\Helper\Stores;
-use Magento\Framework\View\Page\Title;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CatalogSeo\Plugin\Framework\View\Page;
+
+use Infrangible\CatalogSeo\Model\Config as ModuleConfig;
+use Infrangible\CatalogSeo\Model\Text;
+use Magento\Framework\View\Page\Config as Subject;
+
+/**
+ * Shortens the meta title and the meta description of the pages to the maximum lengths of the settings.
  */
 class Config
 {
-    /** @var Stores */
-    protected $storeHelper;
-
-    public function __construct(Stores $storeHelper)
+    /**
+     * @param ModuleConfig $config
+     * @param Text $text
+     */
+    public function __construct(protected ModuleConfig $config, protected Text $text)
     {
-        $this->storeHelper = $storeHelper;
     }
 
     /**
-     * @noinspection PhpUnusedParameterInspection
+     * Shortens the meta title.
+     *
+     * @param Subject $subject
+     * @param string|null $result
+     *
+     * @return string|null
+     * @noinspection PhpUnusedParameterInspection the signature of the plugin is given
      */
-    public function afterGetTitle(\Magento\Framework\View\Page\Config $subject, Title $result): Title
+    public function afterGetMetaTitle(Subject $subject, ?string $result): ?string
     {
-        $titleMaxLength = (int)$this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/page/title_max_length',
-            70
-        );
-
-        $title = $result->get();
-
-        $title = trim($title);
-
-        if (strlen($title) > $titleMaxLength) {
-            $result->set(
-                trim(
-                    mb_substr(
-                        $title,
-                        0,
-                        $titleMaxLength
-                    )
-                )
-            );
-        }
-
-        return $result;
+        return $result === null ? null :
+            $this->text->truncate($result, $this->config->getNumber('page/title_max_length'));
     }
 
     /**
-     * @noinspection PhpUnusedParameterInspection
+     * Shortens the meta description.
+     *
+     * @param Subject $subject
+     * @param string|null $result
+     *
+     * @return string|null
+     * @noinspection PhpUnusedParameterInspection the signature of the plugin is given
      */
-    public function afterGetMetaTitle(\Magento\Framework\View\Page\Config $subject, ?string $result = null): string
+    public function afterGetDescription(Subject $subject, ?string $result): ?string
     {
-        $titleMaxLength = (int)$this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/page/title_max_length',
-            150
-        );
-
-        $title = trim($result);
-
-        if (strlen($title) > $titleMaxLength) {
-            $title = trim(
-                mb_substr(
-                    $title,
-                    0,
-                    $titleMaxLength
-                )
-            );
-        }
-
-        return $title;
-    }
-
-    /**
-     * @noinspection PhpUnusedParameterInspection
-     */
-    public function afterGetDescription(\Magento\Framework\View\Page\Config $subject, ?string $result = null): ?string
-    {
-        $descriptionMaxLength = (int)$this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/page/title_max_description',
-            150
-        );
-
-        if ($result === null) {
-            return $result;
-        }
-
-        $description = trim($result);
-
-        if (strlen($description) > $descriptionMaxLength) {
-            $description = trim(
-                mb_substr(
-                    $description,
-                    0,
-                    $descriptionMaxLength
-                )
-            );
-        }
-
-        return $description;
+        return $result === null ? null :
+            $this->text->truncate($result, $this->config->getNumber('page/title_max_description'));
     }
 }

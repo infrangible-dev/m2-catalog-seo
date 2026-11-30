@@ -2,1038 +2,331 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogSeo\Block;
 
 use Exception;
-use FeWeDev\Base\Json;
-use FeWeDev\Base\Variables;
-use Infrangible\Core\Helper\Attribute;
-use Infrangible\Core\Helper\Database;
+use Infrangible\CatalogSeo\Model\Config;
+use Infrangible\CatalogSeo\Model\StructuredData\Organization;
+use Infrangible\CatalogSeo\Model\StructuredData\Product as ProductData;
+use Infrangible\CatalogSeo\Model\StructuredData\Website;
+use Infrangible\CatalogSeo\Model\Text;
 use Infrangible\Core\Helper\Registry;
 use Infrangible\Core\Helper\Stores;
-use Magento\Bundle\Model\Product\Price;
-use Magento\Bundle\Model\Product\Type;
-use Magento\Catalog\Helper\Product;
+use JsonException;
 use Magento\Catalog\Model\Category;
-use Magento\Catalog\Model\Product\Media\ConfigFactory;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Catalog\Model\Product;
 use Magento\Framework\View\Element\Template;
-use Magento\GroupedProduct\Model\Product\Type\Grouped;
-use Magento\Review\Model\Rating\Option\Vote;
-use Magento\Review\Model\ResourceModel\Rating\Option\Vote\Collection;
-use Magento\Review\Model\Review;
-use Magento\Review\Model\Review\Summary;
+use Magento\Framework\View\Element\Template\Context;
 use Psr\Log\LoggerInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Adds the structured data, the Open Graph, Facebook and Twitter Card tags to the head of the pages.
+ *
+ * The methods do not throw, the template calls them.
  */
 class Head extends Template
 {
-    /** @var Variables */
-    protected $variables;
+    /** @var bool Whether the current category and product were read from the registry. */
+    private bool $registryRead = false;
 
-    /** @var Stores */
-    protected $storeHelper;
+    /** @var Category|null The current category. */
+    private ?Category $category = null;
 
-    /** @var Json */
-    protected $json;
+    /** @var Product|null The current product. */
+    private ?Product $product = null;
 
-    /** @var Registry */
-    protected $registryHelper;
-
-    /** @var Database */
-    protected $databaseHelper;
-
-    /** @var Attribute */
-    protected $eavAttributeHelper;
-
-    /** @var \Infrangible\Core\Helper\Review */
-    protected $reviewHelper;
-
-    /** @var Product */
-    protected $catalogProductHelper;
-
-    /** @var LoggerInterface */
-    protected $logging;
-
-    /** @var ConfigFactory */
-    protected $configFactory;
-
-    /** @var Category */
-    private $category;
-
-    /** @var \Magento\Catalog\Model\Product */
-    private $product;
-
+    /**
+     * @param Context $context
+     * @param Config $config
+     * @param Website $website
+     * @param Organization $organization
+     * @param ProductData $productData
+     * @param Text $text
+     * @param Registry $registryHelper
+     * @param Stores $storeHelper
+     * @param LoggerInterface $logging
+     * @param array $data
+     *
+     * @phpstan-param array<string, mixed> $data
+     */
     public function __construct(
-        Template\Context $context,
-        Variables $variables,
-        Stores $storeHelper,
-        Json $json,
-        Registry $registryHelper,
-        Database $databaseHelper,
-        Attribute $eavAttributeHelper,
-        \Infrangible\Core\Helper\Review $reviewHelper,
-        Product $catalogProductHelper,
-        LoggerInterface $logging,
-        ConfigFactory $configFactory,
+        Context $context,
+        protected Config $config,
+        protected Website $website,
+        protected Organization $organization,
+        protected ProductData $productData,
+        protected Text $text,
+        protected Registry $registryHelper,
+        protected Stores $storeHelper,
+        protected LoggerInterface $logging,
         array $data = []
     ) {
-        parent::__construct(
-            $context,
-            $data
-        );
-
-        $this->variables = $variables;
-        $this->storeHelper = $storeHelper;
-        $this->json = $json;
-        $this->registryHelper = $registryHelper;
-        $this->databaseHelper = $databaseHelper;
-        $this->eavAttributeHelper = $eavAttributeHelper;
-        $this->reviewHelper = $reviewHelper;
-        $this->catalogProductHelper = $catalogProductHelper;
-        $this->logging = $logging;
-        $this->configFactory = $configFactory;
+        parent::__construct($context, $data);
     }
 
-    protected function getCategory(): ?Category
+    /**
+     * Returns the current category on category pages.
+     *
+     * @return Category|null
+     */
+    public function getCategory(): ?Category
     {
-        if ($this->category === null) {
-            $this->category = $this->registryHelper->registry('current_category');
-        }
+        $this->readRegistry();
 
-        return $this->category;
+        return $this->product === null ? $this->category : null;
     }
 
-    protected function getProduct(): ?\Magento\Catalog\Model\Product
+    /**
+     * Returns the current product on product pages.
+     *
+     * @return Product|null
+     */
+    public function getProduct(): ?Product
     {
-        if ($this->product === null) {
-            $this->product = $this->registryHelper->registry('current_product');
-        }
+        $this->readRegistry();
 
         return $this->product;
     }
 
-    protected function isCategoryPage(): bool
+    /**
+     * Reads the current category and product from the registry.
+     *
+     * @return void
+     */
+    private function readRegistry(): void
     {
-        return $this->getCategory() !== null && $this->getProduct() === null;
+        if ($this->registryRead) {
+            return;
+        }
+
+        $category = $this->registryHelper->registry('current_category');
+        $product = $this->registryHelper->registry('current_product');
+
+        $this->category = $category instanceof Category ? $category : null;
+        $this->product = $product instanceof Product ? $product : null;
+        $this->registryRead = true;
     }
 
-    protected function isProductPage(): bool
+    /**
+     * Checks whether the page shows a product.
+     *
+     * @return bool
+     */
+    public function isProductPage(): bool
     {
         return $this->getProduct() !== null;
     }
 
-    public function addSchemaWebsiteData(): bool
+    /**
+     * Returns the enabled structured data of the page as JSON for script tags.
+     *
+     * @return list<string>
+     */
+    public function getStructuredData(): array
     {
-        return $this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/rich_snippets/website',
-            true,
-            true
-        );
-    }
+        $structuredData = [];
 
-    public function getSchemaWebsiteData(): string
-    {
-        $data = [
-            '@context' => 'http://schema.org',
-            '@type'    => 'WebSite',
-            'url'      => $this->storeHelper->getWebUrl()
-        ];
-
-        if ($this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/rich_snippets/search_action',
-            false,
-            true
-        )) {
-            $data[ 'potentialAction' ] = [
-                '@type'       => 'SearchAction',
-                'target'      => sprintf(
-                    '%s/catalogsearch/result/?q={search_term_string}',
-                    $this->storeHelper->getWebUrl()
-                ),
-                'query-input' => 'required name=search_term_string'
-            ];
-        }
-
-        return $this->json->encode(
-            $data,
-            true
-        );
-    }
-
-    public function addSchemaOrganizationData(): bool
-    {
-        return $this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/rich_snippets/organization',
-            false,
-            true
-        );
-    }
-
-    public function getSchemaOrganizationData(): string
-    {
-        $address = ['@type' => 'PostalAddress'];
-
-        $this->addProperty(
-            $address,
-            'streetAddress'
-        );
-        $this->addProperty(
-            $address,
-            'postalCode'
-        );
-        $this->addProperty(
-            $address,
-            'addressLocality'
-        );
-        $this->addProperty(
-            $address,
-            'addressCountry'
-        );
-
-        $organizationWebsiteData = [
-            '@context'    => 'http://schema.org',
-            '@type'       => $this->storeHelper->getStoreConfig(
-                'infrangible_catalogseo/rich_snippets/organization_type'
-            ),
-            'name'        => $this->getTitle(false),
-            'description' => $this->getDescription(false),
-            'logo'        => $this->getSiteLogo(),
-            'image'       => $this->getSiteLogo(),
-            'email'       => $this->formatValue($this->storeHelper->getStoreConfig('trans_email/ident_general/email')),
-            'telephone'   => $this->formatValue($this->storeHelper->getStoreConfig('general/store_information/phone')),
-            'url'         => $this->getBaseUrl()
-        ];
-
-        if (count($address) > 1) {
-            $organizationWebsiteData[ 'address' ] = $address;
-        }
-
-        $this->addProperty(
-            $organizationWebsiteData,
-            'currenciesAccepted'
-        );
-        $this->addProperty(
-            $organizationWebsiteData,
-            'openingHours'
-        );
-        $this->addProperty(
-            $organizationWebsiteData,
-            'paymentAccepted'
-        );
-        $this->addProperty(
-            $organizationWebsiteData,
-            'priceRange'
-        );
-        $this->addProperty(
-            $organizationWebsiteData,
-            'sameAs'
-        );
-
-        return $this->json->encode(
-            $organizationWebsiteData,
-            true
-        );
-    }
-
-    protected function addProperty(array &$data, string $propertyName)
-    {
-        $propertyConfigName = strtolower(
-            preg_replace(
-                '/(.)([A-Z])/',
-                '$1_$2',
-                $propertyName
-            )
-        );
-
-        $propertyValue = $this->storeHelper->getStoreConfig(
-            sprintf(
-                'infrangible_catalogseo/rich_snippets/%s',
-                $propertyConfigName
-            )
-        );
-
-        if (! $this->variables->isEmpty($propertyValue)) {
-            $propertyValue = trim($propertyValue);
-
-            if (preg_match(
-                '/\n/',
-                $propertyValue
-            )) {
-                foreach (preg_split(
-                    '/\n/',
-                    $propertyValue
-                ) as $propertyValueValue) {
-                    $data[ $propertyName ][] = $this->formatValue($propertyValueValue);
-                }
-            } else {
-                $data[ $propertyName ] = $this->formatValue($propertyValue);
-            }
-        }
-    }
-
-    public function addSchemaProductData(): bool
-    {
-        return $this->isProductPage() && $this->storeHelper->getStoreConfig(
-                'infrangible_catalogseo/rich_snippets/product',
-                true,
-                true
-            );
-    }
-
-    public function getSchemaProductData(): string
-    {
-        $product = $this->getProduct();
-        $mediaConfig = $this->configFactory->create();
-
-        $data = [
-            '@context'   => 'http://schema.org',
-            '@type'      => 'Product',
-            'identifier' => $product->getSku(),
-            'productID'  => $product->getSku(),
-            'sku'        => $product->getSku(),
-            'url'        => $product->getUrlModel()->getUrl(
-                $product,
-                ['_ignore_category' => true]
-            ),
-            'image'      => $mediaConfig->getMediaUrl($product->getData('image'))
-        ];
-
-        $this->addEavAttributeLabel(
-            $data,
-            'brand'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'color'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'description'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'depth'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'gtin'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'gtin8'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'gtin12'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'gtin13'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'gtin14'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'height'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'manufacturer'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'material'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'model'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'mpn'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'name'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'weight'
-        );
-        $this->addEavAttributeLabel(
-            $data,
-            'width'
-        );
-
-        $categoryCollection = $product->getCategoryCollection();
-
-        $categoryCollection->addNameToResult();
-        $categoryCollection->addIsActiveFilter();
-
-        /** @var Category $category */
-        foreach ($categoryCollection as $category) {
-            if ($category->getLevel() > 1) {
-                $data[ 'category' ][] = $category->getName();
-            }
-        }
-
-        $availability = 'http://schema.org/OutOfStock';
-
-        if ($this->catalogProductHelper->getSkipSaleableCheck()) {
-            $availability = 'http://schema.org/InStock';
-        }
-
-        if ($product->isSaleable()) {
-            $availability = 'http://schema.org/InStock';
-        }
-
-        if ($product->getTypeInstance()->isComposite($product) && $this->storeHelper->getStoreConfig(
-                'infrangible_catalogseo/rich_snippets/aggregate_offer',
-                false
-            )) {
-            $aggregateOffer = ['@type' => 'AggregateOffer'];
-
-            $offers = [];
-
-            if ($product->getTypeId() === 'bundle') {
-                /** @var Price $priceModel */
-                $priceModel = $product->getPriceModel();
-
-                [$lowPrice, $highPrice] = $priceModel->getTotalPrices($product);
-
-                /** @var Type $typeInstance */
-                $typeInstance = $product->getTypeInstance();
-
-                /** @var \Magento\Catalog\Model\Product $selectionProduct */
-                foreach ($typeInstance->getSelectionsCollection(
-                    $typeInstance->getOptionsIds($product),
-                    $product
-                ) as $selectionProduct) {
-
-                    $selectionProductAvailability = 'http://schema.org/OutOfStock';
-
-                    if ($this->catalogProductHelper->getSkipSaleableCheck()) {
-                        $selectionProductAvailability = 'http://schema.org/InStock';
-                    }
-
-                    if ($product->isSaleable()) {
-                        $selectionProductAvailability = 'http://schema.org/InStock';
-                    }
-
-                    $offer = [
-                        '@type'        => 'Offer',
-                        'availability' => $selectionProductAvailability,
-                        'url'          => $product->getUrlModel()->getUrl(
-                            $product,
-                            ['_ignore_category' => true]
-                        ),
-                        'sku'          => $selectionProduct->getSku(),
-                        'price'        => $selectionProduct->getFinalPrice()
-                    ];
-
-                    try {
-                        $offer[ 'priceCurrency' ] = $this->storeHelper->getStore()->getCurrentCurrencyCode();
-                    } catch (NoSuchEntityException $exception) {
-                        $this->logging->error($exception);
-                    }
-
-                    $this->addEavAttributeLabel(
-                        $offer,
-                        'name',
-                        $selectionProduct
-                    );
-
-                    $offers[] = $offer;
-                }
-            } elseif ($product->getTypeId() === 'grouped') {
-                /** @var Grouped $typeInstance */
-                $typeInstance = $product->getTypeInstance();
-
-                $associatedProductMinimalPrices = [];
-                $associatedProductMaximalPrices = [];
-
-                /** @var \Magento\Catalog\Model\Product $associatedProduct */
-                foreach ($typeInstance->getAssociatedProducts($product) as $associatedProduct) {
-                    $associatedProductAvailability = 'http://schema.org/OutOfStock';
-
-                    if ($this->catalogProductHelper->getSkipSaleableCheck()) {
-                        $associatedProductAvailability = 'http://schema.org/InStock';
-                    }
-
-                    if ($product->isSaleable()) {
-                        $associatedProductAvailability = 'http://schema.org/InStock';
-                    }
-
-                    $offer = [
-                        '@type'        => 'Offer',
-                        'availability' => $associatedProductAvailability,
-                        'url'          => $product->getUrlModel()->getUrl(
-                            $product,
-                            ['_ignore_category' => true]
-                        ),
-                        'sku'          => $associatedProduct->getSku()
-                    ];
-
-                    if ($associatedProduct->getTypeId() === 'bundle') {
-                        /** @var Price $associatedProductPriceModel */
-                        $associatedProductPriceModel = $associatedProduct->getPriceModel();
-
-                        [$minimalPrice, $maximalPrice] = $associatedProductPriceModel->getTotalPrices($product);
-
-                        $associatedProductMinimalPrices[] = $minimalPrice;
-                        $associatedProductMaximalPrices[] = $maximalPrice;
-
-                        $offer[ 'price' ] = $minimalPrice;
-                    } else {
-                        $associatedProductMinimalPrices[] = $associatedProduct->getFinalPrice();
-                        $associatedProductMaximalPrices[] = $associatedProduct->getFinalPrice();
-
-                        $offer[ 'price' ] = $associatedProduct->getFinalPrice();
-                    }
-
-                    try {
-                        $offer[ 'priceCurrency' ] = $this->storeHelper->getStore()->getCurrentCurrencyCode();
-                    } catch (NoSuchEntityException $exception) {
-                        $this->logging->error($exception);
-                    }
-
-                    $this->addEavAttributeLabel(
-                        $offer,
-                        'name',
-                        $associatedProduct
-                    );
-
-                    $offers[] = $offer;
-                }
-
-                $lowPrice = round(
-                    min($associatedProductMinimalPrices),
-                    2
-                );
-                $highPrice = round(
-                    array_sum($associatedProductMaximalPrices),
-                    2
-                );
-            } elseif ($product->getTypeId() === 'configurable') {
-                /** @var Configurable $typeInstance */
-                $typeInstance = $product->getTypeInstance();
-
-                $usedProductPrices = [];
-
-                /** @var \Magento\Catalog\Model\Product $usedProduct */
-                foreach ($typeInstance->getUsedProducts($product) as $usedProduct) {
-                    $usedProductPrices[] = $usedProduct->getFinalPrice();
-
-                    $usedProductAvailability = 'http://schema.org/OutOfStock';
-
-                    if ($this->catalogProductHelper->getSkipSaleableCheck()) {
-                        $usedProductAvailability = 'http://schema.org/InStock';
-                    }
-
-                    if ($product->isSaleable()) {
-                        $usedProductAvailability = 'http://schema.org/InStock';
-                    }
-
-                    $offer = [
-                        '@type'        => 'Offer',
-                        'availability' => $usedProductAvailability,
-                        'url'          => $product->getUrlModel()->getUrl(
-                            $product,
-                            ['_ignore_category' => true]
-                        ),
-                        'sku'          => $usedProduct->getSku(),
-                        'price'        => $usedProduct->getFinalPrice()
-                    ];
-
-                    try {
-                        $offer[ 'priceCurrency' ] = $this->storeHelper->getStore()->getCurrentCurrencyCode();
-                    } catch (NoSuchEntityException $exception) {
-                        $this->logging->error($exception);
-                    }
-
-                    $this->addEavAttributeLabel(
-                        $offer,
-                        'name',
-                        $usedProduct
-                    );
-
-                    $offers[] = $offer;
-                }
-
-                $lowPrice = empty($usedProductPrices) ? 0 : round(
-                    min($usedProductPrices),
-                    2
-                );
-                $highPrice = empty($usedProductPrices) ? 0 : round(
-                    max($usedProductPrices),
-                    2
-                );
-            } else {
-                $this->logging->error(
-                    sprintf(
-                        'Product with id: %d has unsupported product type',
-                        $product->getId()
-                    )
-                );
-
-                $lowPrice = $product->getFinalPrice();
-                $highPrice = $product->getFinalPrice();
+        try {
+            if ($this->website->isEnabled()) {
+                $structuredData[] = $this->encode($this->website->getData());
             }
 
-            $aggregateOffer[ 'lowPrice' ] = round(
-                $lowPrice,
-                2
-            );
-            $aggregateOffer[ 'highPrice' ] = round(
-                $highPrice,
-                2
-            );
-
-            try {
-                $aggregateOffer[ 'priceCurrency' ] = $this->storeHelper->getStore()->getCurrentCurrencyCode();
-            } catch (NoSuchEntityException $exception) {
-                $this->logging->error($exception);
+            if ($this->organization->isEnabled()) {
+                $structuredData[] = $this->encode($this->organization->getData());
             }
 
-            $aggregateOffer[ 'offerCount' ] = count($offers);
-            $aggregateOffer[ 'offers' ] = $offers;
-
-            $data[ 'offers' ] = $aggregateOffer;
-        } else {
-            $offer = [
-                '@type'        => 'Offer',
-                'availability' => $availability,
-                'url'          => $product->getUrlModel()->getUrl(
-                    $product,
-                    ['_ignore_category' => true]
-                )
-            ];
-
-            $this->addEavAttributeLabel(
-                $offer,
-                'name'
-            );
-            $this->addEavAttributeLabel(
-                $offer,
-                'sku'
-            );
-
-            try {
-                $offer[ 'priceCurrency' ] = $this->storeHelper->getStore()->getCurrentCurrencyCode();
-            } catch (NoSuchEntityException $exception) {
-                $this->logging->error($exception);
-            }
-
-            if ($product->getTypeId() === 'bundle') {
-                /** @var Price $priceModel */
-                $priceModel = $product->getPriceModel();
-
-                [$minimalPrice, $maximalPrice] = $priceModel->getTotalPrices($product);
-
-                $offer[ 'price' ] = round(
-                    $minimalPrice,
-                    2
-                );
-                $offer[ 'minPrice' ] = round(
-                    $minimalPrice,
-                    2
-                );
-                $offer[ 'maxPrice' ] = round(
-                    $maximalPrice,
-                    2
-                );
-            } elseif ($product->getTypeId() === 'grouped') {
-                /** @var Grouped $typeInstance */
-                $typeInstance = $product->getTypeInstance();
-
-                $associatedProductPrices = [];
-
-                /** @var \Magento\Catalog\Model\Product $associatedProduct */
-                foreach ($typeInstance->getAssociatedProducts($product) as $associatedProduct) {
-                    if ($associatedProduct->getTypeId() === 'bundle') {
-                        /** @var Price $associatedProductPriceModel */
-                        $associatedProductPriceModel = $associatedProduct->getPriceModel();
-
-                        [$minimalPrice, $maximalPrice] = $associatedProductPriceModel->getTotalPrices($product);
-
-                        $associatedProductPrices[] = $minimalPrice;
-                        $associatedProductPrices[] = $maximalPrice;
-                    } else {
-                        $associatedProductPrices[] = $associatedProduct->getFinalPrice();
-                    }
-                }
-
-                $offer[ 'price' ] = round(
-                    min($associatedProductPrices),
-                    2
-                );
-                $offer[ 'minPrice' ] = round(
-                    min($associatedProductPrices),
-                    2
-                );
-                $offer[ 'maxPrice' ] = round(
-                    max($associatedProductPrices),
-                    2
-                );
-            } elseif ($product->getTypeId() === 'configurable') {
-                /** @var Configurable $typeInstance */
-                $typeInstance = $product->getTypeInstance();
-
-                $usedProductPrices = [];
-
-                /** @var \Magento\Catalog\Model\Product $usedProduct */
-                foreach ($typeInstance->getUsedProducts($product) as $usedProduct) {
-                    $usedProductPrices[] = $usedProduct->getFinalPrice();
-                }
-
-                $offer[ 'price' ] = round(
-                    min($usedProductPrices),
-                    2
-                );
-                $offer[ 'minPrice' ] = round(
-                    min($usedProductPrices),
-                    2
-                );
-                $offer[ 'maxPrice' ] = round(
-                    max($usedProductPrices),
-                    2
-                );
-            } else {
-                $offer[ 'price' ] = round(
-                    $product->getFinalPrice(),
-                    2
-                );
-            }
-
-            $data[ 'offers' ] = [$offer];
-        }
-
-        if ($this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/rich_snippets/aggregate_rating',
-            false,
-            true
-        )) {
-            try {
-                $reviewSummaryCollection = $this->reviewHelper->getReviewSummaryCollection();
-
-                $reviewSummaryCollection->addEntityFilter($product->getId());
-                $reviewSummaryCollection->addStoreFilter($this->storeHelper->getStore()->getId());
-
-                $reviewSummaryCollection->load();
-
-                if ($reviewSummaryCollection->getSize() > 0) {
-                    /** @var Summary $reviewSummary */
-                    $reviewSummary = $reviewSummaryCollection->getFirstItem();
-
-                    $reviewData = $reviewSummary->getData();
-
-                    if (array_key_exists(
-                            'reviews_count',
-                            $reviewData
-                        ) && array_key_exists(
-                            'rating_summary',
-                            $reviewData
-                        )) {
-
-                        if ($reviewData[ 'reviews_count' ] > 0) {
-                            if ($this->storeHelper->getStoreConfig(
-                                'infrangible_catalogseo/rich_snippets/aggregate_rating_scale',
-                                false
-                            )) {
-
-                                $data[ 'aggregateRating' ] = [
-                                    '@type'       => 'AggregateRating',
-                                    'bestRating'  => 100,
-                                    'worstRating' => 0,
-                                    'reviewCount' => $reviewData[ 'reviews_count' ],
-                                    'ratingValue' => round(
-                                        floatval($reviewData[ 'rating_summary' ]),
-                                        1
-                                    )
-                                ];
-                            } else {
-                                $data[ 'aggregateRating' ] = [
-                                    '@type'       => 'AggregateRating',
-                                    'bestRating'  => 5,
-                                    'worstRating' => 0,
-                                    'reviewCount' => $reviewData[ 'reviews_count' ],
-                                    'ratingValue' => round(
-                                        floatval($reviewData[ 'rating_summary' ]) / 20,
-                                        1
-                                    )
-                                ];
-                            }
-                        }
-                    }
-                }
-            } catch (NoSuchEntityException $exception) {
-                $this->logging->error($exception);
-            }
-        }
-
-        if ($this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/rich_snippets/review',
-            false,
-            true
-        )) {
-            try {
-                $data[ 'review' ] = [];
-
-                $reviewCollection = $this->reviewHelper->getReviewCollection();
-
-                $reviewCollection->addEntityFilter(
-                    'product',
-                    $product->getId()
-                );
-                $reviewCollection->addStoreFilter($this->storeHelper->getStore()->getId());
-                $reviewCollection->addStatusFilter(Review::STATUS_APPROVED);
-                $reviewCollection->setDateOrder();
-                $reviewCollection->addRateVotes();
-
-                /** @var Review $review */
-                foreach ($reviewCollection as $review) {
-                    /** @var Collection $voteCollection */
-                    $voteCollection = $review->getDataUsingMethod('rating_votes');
-
-                    $reviewRating = [];
-
-                    /** @var Vote $vote */
-                    foreach ($voteCollection as $vote) {
-                        $reviewRating[] = [
-                            '@type'        => 'Rating',
-                            'reviewAspect' => $vote->getDataUsingMethod('rating_code'),
-                            'ratingValue'  => $vote->getDataUsingMethod('value')
-                        ];
-                    }
-
-                    $data[ 'review' ][] = [
-                        '@type'         => 'Review',
-                        'author'        => $review->getDataUsingMethod('nickname'),
-                        'datePublished' => $this->formatDate($review->getCreatedAt()),
-                        'name'          => $review->getDataUsingMethod('title'),
-                        'description'   => $review->getDataUsingMethod('detail'),
-                        'reviewRating'  => $reviewRating
-                    ];
-                }
-            } catch (NoSuchEntityException $exception) {
-                $this->logging->error($exception);
-            }
-        }
-
-        return $this->json->encode(
-            $data,
-            true
-        );
-    }
-
-    protected function addEavAttributeLabel(
-        array &$data,
-        string $schemaAttributeCode,
-        ?\Magento\Catalog\Model\Product $product = null
-    ) {
-        if (! $product) {
             $product = $this->getProduct();
-        }
 
-        if ($this->storeHelper->getStoreConfig(
-            sprintf(
-                'infrangible_catalogseo/rich_snippets/%s',
-                $schemaAttributeCode
-            ),
-            false,
-            true
-        )) {
-
-            $attributeId = (int)$this->storeHelper->getStoreConfig(
-                sprintf(
-                    'infrangible_catalogseo/rich_snippets/%s_attribute_id',
-                    $schemaAttributeCode
-                )
-            );
-
-            try {
-                $eavAttribute = $attributeId > 0 ? $this->eavAttributeHelper->getAttribute(
-                    'catalog_product',
-                    (string)$attributeId
-                ) : null;
-
-                $attributeCode = $eavAttribute && $eavAttribute->getId() ? $eavAttribute->getAttributeCode() : null;
-
-                $value = $attributeCode ? $this->eavAttributeHelper->getAttributeValue(
-                    $this->databaseHelper->getDefaultConnection(),
-                    'catalog_product',
-                    $attributeCode,
-                    $this->variables->intValue($product->getId()),
-                    $this->variables->intValue($this->storeHelper->getStore()->getId())
-                ) : null;
-
-                if (! $this->variables->isEmpty($value)) {
-                    $data[ $schemaAttributeCode ] = $this->formatValue(
-                        $value,
-                        true
-                    );
-                } else {
-                    $backupAttributeId = (int)$this->storeHelper->getStoreConfig(
-                        sprintf(
-                            'infrangible_catalogseo/rich_snippets/%s_attribute_id_backup',
-                            $schemaAttributeCode
-                        )
-                    );
-
-                    $backupEavAttribute = $backupAttributeId > 0 ? $this->eavAttributeHelper->getAttribute(
-                        'catalog_product',
-                        (string)$backupAttributeId
-                    ) : null;
-
-                    $backupAttributeCode =
-                        $backupEavAttribute && $backupEavAttribute->getId() ? $backupEavAttribute->getAttributeCode() :
-                            $schemaAttributeCode;
-
-                    $value = $backupAttributeCode ? $this->eavAttributeHelper->getAttributeValue(
-                        $this->databaseHelper->getDefaultConnection(),
-                        'catalog_product',
-                        $backupAttributeCode,
-                        $this->variables->intValue($product->getId()),
-                        $this->variables->intValue($this->storeHelper->getStore()->getId())
-                    ) : null;
-
-                    if (! $this->variables->isEmpty($value)) {
-                        $data[ $schemaAttributeCode ] = $this->formatValue(
-                            $value,
-                            true
-                        );
-                    }
-                }
-            } catch (Exception $exception) {
+            if ($product !== null && $this->productData->isEnabled()) {
+                $structuredData[] = $this->encode($this->productData->getData($product));
             }
-        }
-    }
-
-    public function addOpenGraphData(): bool
-    {
-        return $this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/open_graph/enable',
-            true,
-            true
-        );
-    }
-
-    public function getOpenGraphType(): string
-    {
-        return $this->isProductPage() ? 'product' : ($this->isCategoryPage() ? 'product.group' : 'website');
-    }
-
-    public function getTitle(bool $siteSpecific = true): string
-    {
-        if ($siteSpecific && $this->isCategoryPage()) {
-            $title = $this->getCategory()->getName();
-        } elseif ($siteSpecific && $this->isProductPage()) {
-            $title = $this->getProduct()->getName();
-        } else {
-            $title = $this->storeHelper->getStoreConfig('design/head/default_title');
+        } catch (Exception $exception) {
+            // the page is shown without the structured data that failed
+            $this->logging->error($exception);
         }
 
-        return $this->formatValue(
-            $title,
-            true
-        );
-    }
-
-    public function getDescription(bool $siteSpecific = true): string
-    {
-        if ($siteSpecific && $this->isCategoryPage()) {
-            $description = $this->getCategory()->getDataUsingMethod('description');
-        } elseif ($siteSpecific && $this->isProductPage()) {
-            $description = $this->getProduct()->getDataUsingMethod('short_description');
-        } else {
-            $description = $this->storeHelper->getStoreConfig('design/head/default_description');
-        }
-
-        return $this->formatValue(
-            $description,
-            true
-        );
-    }
-
-    public function getSiteLogo(): string
-    {
-        return $this->storeHelper->getSiteLogo();
-    }
-
-    public function getSiteUrl(): string
-    {
-        if ($this->isCategoryPage()) {
-            $siteUrl = $this->getCategory()->getUrl();
-        } elseif ($this->isProductPage()) {
-            $product = $this->getProduct();
-            $siteUrl = $product->getUrlModel()->getUrl(
-                $product,
-                ['_ignore_category' => true]
-            );
-        } else {
-            $siteUrl = $this->storeHelper->getWebUrl();
-        }
-
-        return $siteUrl;
-    }
-
-    public function getSiteName(): string
-    {
-        return $this->formatValue($this->storeHelper->getStoreConfig('general/store_information/name'));
-    }
-
-    public function addFacebookData(): bool
-    {
-        return $this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/facebook/enable',
-            true,
-            true
-        );
-    }
-
-    public function getFacebookAppId(): string
-    {
-        return $this->formatValue($this->storeHelper->getStoreConfig('infrangible_catalogseo/facebook/app_id'));
-    }
-
-    public function addTwitterCardData(): bool
-    {
-        return $this->storeHelper->getStoreConfig(
-            'infrangible_catalogseo/twitter_card/enable',
-            true,
-            true
-        );
-    }
-
-    public function getTwitterCardType(): string
-    {
-        return 'summary';
-    }
-
-    public function getTwitterCardUserName(): string
-    {
-        return $this->formatValue($this->storeHelper->getStoreConfig('infrangible_catalogseo/twitter_card/user_name'));
+        return $structuredData;
     }
 
     /**
-     * @param mixed $value
+     * Returns the data as JSON that can be placed into a script tag.
+     *
+     * @param array $data
+     *
+     * @phpstan-param array<string, mixed> $data
+     *
+     * @return string
+     * @throws JsonException
      */
-    protected function formatValue($value, bool $stripTags = false): string
+    private function encode(array $data): string
     {
-        $value = trim($value === null ? '' : $value);
+        return json_encode(
+            $data,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP
+        );
+    }
 
-        if ($stripTags) {
-            $value = $this->stripTags($value);
+    /**
+     * Checks whether the Open Graph tags are shown.
+     *
+     * @return bool
+     */
+    public function isOpenGraphEnabled(): bool
+    {
+        return $this->config->isEnabled('open_graph/enable');
+    }
+
+    /**
+     * Returns the Open Graph type of the page.
+     *
+     * @return string
+     */
+    public function getOpenGraphType(): string
+    {
+        return $this->isProductPage() ? 'product' : ($this->getCategory() !== null ? 'product.group' : 'website');
+    }
+
+    /**
+     * Returns the title of the page: the name of the category or product, else the title of the page.
+     *
+     * @return string
+     */
+    public function getPageTitle(): string
+    {
+        $category = $this->getCategory();
+        $product = $this->getProduct();
+
+        if ($product !== null) {
+            $title = $product->getName();
+        } elseif ($category !== null) {
+            $title = $category->getName();
+        } else {
+            $title = $this->pageConfig->getTitle()->getShort();
         }
 
-        return htmlspecialchars($value);
+        $title = $this->text->clean($title);
+
+        return $title !== '' ? $title : $this->text->clean($this->config->getStoreValue('design/head/default_title'));
+    }
+
+    /**
+     * Returns the description of the page.
+     *
+     * The description of the category or the short description of the product, else the meta description.
+     *
+     * @return string
+     */
+    public function getPageDescription(): string
+    {
+        $category = $this->getCategory();
+        $product = $this->getProduct();
+
+        if ($product !== null) {
+            $description = $product->getData('short_description');
+        } elseif ($category !== null) {
+            $description = $category->getData('description');
+        } else {
+            $description = $this->pageConfig->getDescription();
+        }
+
+        $description = $this->text->truncate(
+            $this->text->clean($description),
+            $this->config->getNumber('page/title_max_description')
+        );
+
+        return $description !== '' ? $description :
+            $this->text->clean($this->config->getStoreValue('design/head/default_description'));
+    }
+
+    /**
+     * Returns the URL of the page without parameters, for products without category path.
+     *
+     * @return string
+     */
+    public function getPageUrl(): string
+    {
+        $category = $this->getCategory();
+        $product = $this->getProduct();
+
+        if ($product !== null) {
+            return $product->getUrlModel()->getUrl($product, ['_ignore_category' => true]);
+        }
+
+        if ($category !== null) {
+            return $category->getUrl();
+        }
+
+        return explode('?', $this->_urlBuilder->getCurrentUrl())[ 0 ];
+    }
+
+    /**
+     * Returns the URL of the image of the product on product pages, else of the logo of the store.
+     *
+     * @return string
+     */
+    public function getImageUrl(): string
+    {
+        $product = $this->getProduct();
+        $imageUrl = $product !== null ? $this->productData->getImageUrl($product) : '';
+
+        return $imageUrl !== '' ? $imageUrl : $this->storeHelper->getSiteLogo();
+    }
+
+    /**
+     * Returns the name of the store.
+     *
+     * @return string
+     */
+    public function getSiteName(): string
+    {
+        return $this->config->getStoreValue('general/store_information/name');
+    }
+
+    /**
+     * Checks whether the Facebook app ID is shown.
+     *
+     * @return bool
+     */
+    public function isFacebookEnabled(): bool
+    {
+        return $this->config->isEnabled('facebook/enable') && $this->getFacebookAppId() !== '';
+    }
+
+    /**
+     * Returns the Facebook app ID.
+     *
+     * @return string
+     */
+    public function getFacebookAppId(): string
+    {
+        return $this->config->getValue('facebook/app_id');
+    }
+
+    /**
+     * Checks whether the Twitter Card tags are shown.
+     *
+     * @return bool
+     */
+    public function isTwitterCardEnabled(): bool
+    {
+        return $this->config->isEnabled('twitter_card/enable');
+    }
+
+    /**
+     * Returns the user name of the shop on X (Twitter), with a leading @.
+     *
+     * @return string an empty text if there is none
+     */
+    public function getTwitterUserName(): string
+    {
+        $userName = ltrim($this->config->getValue('twitter_card/user_name'), '@');
+
+        return $userName !== '' ? '@' . $userName : '';
     }
 }

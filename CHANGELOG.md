@@ -1,0 +1,53 @@
+# Changelog
+
+## 2.0.0
+
+### Breaking changes
+
+- Requires Magento 2.4.6 or newer and PHP 8.1 or newer. Magento 2.3 to 2.4.5 and PHP 7.1 to 8.0 are no longer
+  supported; use version 1.x for these.
+- Requires `infrangible/m2-core` 5.0.8, `infrangible/m2-foundation` 3.0, `infrangible/m2-sitemap` 3.0,
+  `fewedev/base` 2.4, the Magento modules Catalog, Cms, Config, ConfigurableProduct, Eav, GroupedProduct, Review and
+  Store, and the PHP extension `mbstring`.
+- The login popup of guests is no longer hidden when "Enable Autocomplete on login/forgot password forms" is off; the
+  plugin on `Magento\Customer\Block\Account\AuthenticationPopup` was removed.
+- The block `Head` only prepares the data for its template; the structured data is built by
+  `Model\StructuredData\Website`, `Organization`, `Product`, `ProductAttributes` and `Reviews`. Templates that override
+  `Infrangible_CatalogSeo::head.phtml` have to be adapted.
+- The plugins only apply to the storefront (`etc/frontend/di.xml`); before, the title limit also shortened the titles of
+  the admin.
+- Offers of composite products without "Aggregate Offer" have no `minPrice` and `maxPrice` any more, which schema.org
+  does not define for offers. Bundle products with "Aggregate Offer" get the lowest and highest price without an offer
+  per selection.
+
+### Added
+
+- Products always have a name (required by Google); the setting Name only chooses the attribute.
+- Brand and manufacturer are things with a name, the weight is a value with unit (kilograms or pounds of the locale
+  settings), reviews have a person as author, the review text as `reviewBody` and the average of their votes as
+  rating.
+- The website has the name of the store; the organization falls back to the default title as name.
+- Open Graph and Twitter Card tags of CMS and other pages use their own title, description and URL instead of those
+  of the home page.
+- Translations into 24 locales.
+
+### Fixed
+
+- The structured data contained HTML entities (for example `&amp;`) instead of the characters.
+- Meta tags and the image of the product microdata are escaped.
+- Prices are the final prices in the currency of the store with tax like in the catalog; before, they were base prices
+  without tax, labeled with the currency of the store.
+- The availability of variants, products of grouped products and selections came from the parent product.
+- Bundle products in grouped products got the prices of the grouped product, and the highest price of grouped products
+  was the sum of all prices.
+- Configurable products without variants and grouped products without products caused an error.
+- The title limit shortened the title with prefix and suffix and saved it as title, so prefix and suffix were added
+  twice and appeared in the heading of the page. The meta title had a limit of 150 characters without setting.
+- Titles and descriptions are shortened at the end of a word and count characters, not bytes.
+- The canonical link of CMS pages caused an error for pages without URL.
+- The search action of the website had a double slash in its URL.
+- The categories of the product only come from the category tree of its store.
+- The attribute fields of Description depended on Color in the configuration.
+- The URL of the product image pointed to a missing file for products without image.
+- Empty properties of the organization (for example without email) are left out; the Twitter account gets its @.
+- The PageMap of the sitemap has no empty documents.

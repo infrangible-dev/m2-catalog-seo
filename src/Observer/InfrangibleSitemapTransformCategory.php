@@ -2,83 +2,56 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogSeo\Observer;
 
-use FeWeDev\Base\Arrays;
-use Infrangible\Core\Helper\Stores;
+use FeWeDev\Base\Variables;
+use Infrangible\CatalogSeo\Model\Sitemap\PageMap;
 use Infrangible\Sitemap\Model\ISitemapUrl;
-use Infrangible\Sitemap\Model\SitemapUrlDataObjectAttributeFactory;
-use Infrangible\Sitemap\Model\SitemapUrlDataObjectFactory;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Adds the PageMap with the name of the category to its URL in the sitemap.
  */
 class InfrangibleSitemapTransformCategory implements ObserverInterface
 {
-    /** @var Arrays */
-    protected $arrays;
-
-    /** @var Stores */
-    protected $storeHelper;
-
-    /** @var SitemapUrlDataObjectFactory */
-    protected $sitemapUrlDataObjectFactory;
-
-    /** @var SitemapUrlDataObjectAttributeFactory */
-    protected $sitemapUrlDataObjectAttributeFactory;
-
-    public function __construct(
-        Arrays $arrays,
-        Stores $storeHelper,
-        SitemapUrlDataObjectAttributeFactory $sitemapUrlDataObjectAttributeFactory,
-        SitemapUrlDataObjectFactory $sitemapUrlDataObjectFactory
-    ) {
-        $this->arrays = $arrays;
-        $this->storeHelper = $storeHelper;
-        $this->sitemapUrlDataObjectAttributeFactory = $sitemapUrlDataObjectAttributeFactory;
-        $this->sitemapUrlDataObjectFactory = $sitemapUrlDataObjectFactory;
+    /**
+     * @param PageMap $pageMap
+     * @param Variables $variables
+     */
+    public function __construct(protected PageMap $pageMap, protected Variables $variables)
+    {
     }
 
+    /**
+     * Adds the PageMap to the URL of the category.
+     *
+     * @param Observer $observer
+     *
+     * @return void
+     */
     public function execute(Observer $observer): void
     {
-        $enabled = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/enable');
+        $event = $observer->getEvent();
+        $sitemapUrl = $event->getData('sitemap_url');
+        $categoryData = $event->getData('category_data');
 
-        if (! $enabled) {
+        if (! $sitemapUrl instanceof ISitemapUrl || ! is_array($categoryData) || ! $this->pageMap->isEnabled()) {
             return;
         }
 
-        $event = $observer->getEvent();
-
-        /** @var ISitemapUrl $sitemapUrl */
-        $sitemapUrl = $event->getData('sitemap_url');
-
-        /** @var array $categoryData */
-        $categoryData = $event->getData('category_data');
-
-        $name = $this->arrays->getValue(
-            $categoryData,
-            'name'
+        $this->pageMap->addDocument(
+            $sitemapUrl,
+            [
+                'title' => $this->pageMap->isTitleEnabled() ?
+                    trim($this->variables->stringValueOrDefault($categoryData[ 'name' ] ?? null)) : ''
+            ]
         );
-
-        $sitemapUrlDataObjectDocument = $this->sitemapUrlDataObjectFactory->create();
-
-        $sitemapUrlDataObjectDocument->setType('document');
-
-        $addTitle = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/title');
-
-        if ($addTitle) {
-            $sitemapUrlDataObjectAttributeDocumentTitle = $this->sitemapUrlDataObjectAttributeFactory->create();
-
-            $sitemapUrlDataObjectAttributeDocumentTitle->setName('title');
-            $sitemapUrlDataObjectAttributeDocumentTitle->setValue($name);
-
-            $sitemapUrlDataObjectDocument->addAttribute($sitemapUrlDataObjectAttributeDocumentTitle);
-        }
-
-        $sitemapUrl->addDataObject($sitemapUrlDataObjectDocument);
     }
 }

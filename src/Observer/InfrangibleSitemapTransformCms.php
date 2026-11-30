@@ -2,81 +2,59 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogSeo\Observer;
 
-use Infrangible\Core\Helper\Stores;
+use FeWeDev\Base\Variables;
+use Infrangible\CatalogSeo\Model\Config;
+use Infrangible\CatalogSeo\Model\Sitemap\PageMap;
 use Infrangible\Sitemap\Model\ISitemapUrl;
-use Infrangible\Sitemap\Model\SitemapUrlDataObjectAttributeFactory;
-use Infrangible\Sitemap\Model\SitemapUrlDataObjectFactory;
 use Magento\Cms\Model\Page;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Adds the PageMap with the title of the CMS page to its URL in the sitemap, except for the 404 page.
  */
 class InfrangibleSitemapTransformCms implements ObserverInterface
 {
-    /** @var Stores */
-    protected $storeHelper;
-
-    /** @var SitemapUrlDataObjectFactory */
-    protected $sitemapUrlDataObjectFactory;
-
-    /** @var SitemapUrlDataObjectAttributeFactory */
-    protected $sitemapUrlDataObjectAttributeFactory;
-
-    public function __construct(
-        Stores $storeHelper,
-        SitemapUrlDataObjectAttributeFactory $sitemapUrlDataObjectAttributeFactory,
-        SitemapUrlDataObjectFactory $sitemapUrlDataObjectFactory
-    ) {
-        $this->storeHelper = $storeHelper;
-        $this->sitemapUrlDataObjectAttributeFactory = $sitemapUrlDataObjectAttributeFactory;
-        $this->sitemapUrlDataObjectFactory = $sitemapUrlDataObjectFactory;
+    /**
+     * @param PageMap $pageMap
+     * @param Config $config
+     * @param Variables $variables
+     */
+    public function __construct(protected PageMap $pageMap, protected Config $config, protected Variables $variables)
+    {
     }
 
+    /**
+     * Adds the PageMap to the URL of the page.
+     *
+     * @param Observer $observer
+     *
+     * @return void
+     */
     public function execute(Observer $observer): void
     {
-        $enabled = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/enable');
-
-        if (! $enabled) {
-            return;
-        }
-
         $event = $observer->getEvent();
-
-        /** @var ISitemapUrl $sitemapUrl */
         $sitemapUrl = $event->getData('sitemap_url');
-
-        /** @var Page $cmsPage */
         $cmsPage = $event->getData('cms_page');
 
-        $noRouteIdentifier = $this->storeHelper->getStoreConfig('web/default/cms_no_route');
-
-        if ($cmsPage->getIdentifier() == $noRouteIdentifier) {
+        if (! $sitemapUrl instanceof ISitemapUrl || ! $cmsPage instanceof Page || ! $this->pageMap->isEnabled() ||
+            $cmsPage->getIdentifier() === $this->config->getStoreValue('web/default/cms_no_route')) {
             return;
         }
 
-        $name = $cmsPage->getTitle();
-
-        $sitemapUrlDataObjectDocument = $this->sitemapUrlDataObjectFactory->create();
-
-        $sitemapUrlDataObjectDocument->setType('document');
-
-        $addTitle = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/title');
-
-        if ($addTitle) {
-            $sitemapUrlDataObjectAttributeDocumentTitle = $this->sitemapUrlDataObjectAttributeFactory->create();
-
-            $sitemapUrlDataObjectAttributeDocumentTitle->setName('title');
-            $sitemapUrlDataObjectAttributeDocumentTitle->setValue($name);
-
-            $sitemapUrlDataObjectDocument->addAttribute($sitemapUrlDataObjectAttributeDocumentTitle);
-        }
-
-        $sitemapUrl->addDataObject($sitemapUrlDataObjectDocument);
+        $this->pageMap->addDocument(
+            $sitemapUrl,
+            ['title' => $this->pageMap->isTitleEnabled() ? trim($this->variables->stringValueOrDefault(
+                $cmsPage->getTitle()
+            )) : '']
+        );
     }
 }

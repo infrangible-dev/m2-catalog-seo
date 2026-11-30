@@ -2,103 +2,64 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogSeo\Observer;
 
-use FeWeDev\Base\Arrays;
-use Infrangible\Core\Helper\Stores;
+use FeWeDev\Base\Variables;
+use Infrangible\CatalogSeo\Model\Sitemap\PageMap;
 use Infrangible\Sitemap\Model\ISitemapUrl;
-use Infrangible\Sitemap\Model\SitemapUrlDataObjectAttributeFactory;
-use Infrangible\Sitemap\Model\SitemapUrlDataObjectFactory;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Adds the PageMap with the name and the rating of the product to its URL in the sitemap.
  */
 class InfrangibleSitemapTransformProduct implements ObserverInterface
 {
-    /** @var Arrays */
-    protected $arrays;
-
-    /** @var Stores */
-    protected $storeHelper;
-
-    /** @var SitemapUrlDataObjectFactory */
-    protected $sitemapUrlDataObjectFactory;
-
-    /** @var SitemapUrlDataObjectAttributeFactory */
-    protected $sitemapUrlDataObjectAttributeFactory;
-
-    public function __construct(
-        Arrays $arrays,
-        Stores $storeHelper,
-        SitemapUrlDataObjectAttributeFactory $sitemapUrlDataObjectAttributeFactory,
-        SitemapUrlDataObjectFactory $sitemapUrlDataObjectFactory
-    ) {
-        $this->arrays = $arrays;
-        $this->storeHelper = $storeHelper;
-        $this->sitemapUrlDataObjectAttributeFactory = $sitemapUrlDataObjectAttributeFactory;
-        $this->sitemapUrlDataObjectFactory = $sitemapUrlDataObjectFactory;
+    /**
+     * @param PageMap $pageMap
+     * @param Variables $variables
+     */
+    public function __construct(protected PageMap $pageMap, protected Variables $variables)
+    {
     }
 
+    /**
+     * Adds the PageMap to the URL of the product.
+     *
+     * @param Observer $observer
+     *
+     * @return void
+     */
     public function execute(Observer $observer): void
     {
-        $enabled = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/enable');
+        $event = $observer->getEvent();
+        $sitemapUrl = $event->getData('sitemap_url');
+        $productData = $event->getData('product_data');
 
-        if (! $enabled) {
+        if (! $sitemapUrl instanceof ISitemapUrl || ! is_array($productData) || ! $this->pageMap->isEnabled()) {
             return;
         }
 
-        $event = $observer->getEvent();
+        $attributes = [
+            'title' => $this->pageMap->isTitleEnabled() ?
+                trim($this->variables->stringValueOrDefault($productData[ 'name' ] ?? null)) : ''
+        ];
 
-        /** @var ISitemapUrl $sitemapUrl */
-        $sitemapUrl = $event->getData('sitemap_url');
+        if ($this->pageMap->isReviewEnabled()) {
+            $reviewSummary = $productData[ 'review_summary' ] ?? null;
+            $ratingSummary = is_array($reviewSummary) ? ($reviewSummary[ 'rating_summary' ] ?? null) : null;
 
-        /** @var array $productData */
-        $productData = $event->getData('product_data');
-
-        $sitemapUrlDataObjectDocument = $this->sitemapUrlDataObjectFactory->create();
-
-        $sitemapUrlDataObjectDocument->setType('document');
-
-        $addTitle = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/title');
-
-        if ($addTitle) {
-            $name = $this->arrays->getValue(
-                $productData,
-                'name'
-            );
-
-            $sitemapUrlDataObjectAttributeDocumentTitle = $this->sitemapUrlDataObjectAttributeFactory->create();
-
-            $sitemapUrlDataObjectAttributeDocumentTitle->setName('title');
-            $sitemapUrlDataObjectAttributeDocumentTitle->setValue($name);
-
-            $sitemapUrlDataObjectDocument->addAttribute($sitemapUrlDataObjectAttributeDocumentTitle);
+            // the rating in percent as stars from 0.5 to 5 in steps of 0.5
+            $attributes[ 'review' ] = is_numeric($ratingSummary) && $ratingSummary > 0 ?
+                (string)(round((float)$ratingSummary / 10) / 2) : '';
         }
 
-        $addReview = $this->storeHelper->getStoreConfigFlag('infrangible_catalogseo/sitemap/review');
-
-        if ($addReview) {
-            $ratingSummary = $this->arrays->getValue(
-                $productData,
-                'review_summary:rating_summary'
-            );
-
-            if ($ratingSummary) {
-                $rating = $ratingSummary * 0.05;
-
-                $sitemapUrlDataObjectAttributeDocumentReview = $this->sitemapUrlDataObjectAttributeFactory->create();
-
-                $sitemapUrlDataObjectAttributeDocumentReview->setName('review');
-                $sitemapUrlDataObjectAttributeDocumentReview->setValue(strval(round($rating * 2) / 2));
-
-                $sitemapUrlDataObjectDocument->addAttribute($sitemapUrlDataObjectAttributeDocumentReview);
-            }
-        }
-
-        $sitemapUrl->addDataObject($sitemapUrlDataObjectDocument);
+        $this->pageMap->addDocument($sitemapUrl, $attributes);
     }
 }

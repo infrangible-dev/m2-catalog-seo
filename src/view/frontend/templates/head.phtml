@@ -2,42 +2,47 @@
 
 declare(strict_types=1);
 
-use Infrangible\CatalogSeo\Block\Head;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
+use Infrangible\CatalogSeo\Block\Head;
+use Magento\Framework\Escaper;
+
 /** @var Head $block */
+/** @var Escaper $escaper */
 ?>
-<?php if ($block->addSchemaWebsiteData()): ?>
-    <script type="application/ld+json"><?php echo $block->getSchemaWebsiteData(); ?></script>
-<?php endif; ?>
-<?php if ($block->addSchemaOrganizationData()): ?>
-    <script type="application/ld+json"><?php echo $block->getSchemaOrganizationData(); ?></script>
-<?php endif; ?>
-<?php if ($block->addSchemaProductData()): ?>
-    <script type="application/ld+json"><?php echo $block->getSchemaProductData(); ?></script>
-<?php endif; ?>
-<?php if ($block->addOpenGraphData()): ?>
-    <?php if ($block->getOpenGraphType() != 'product'): ?>
-        <meta property="og:type" content="<?php echo $block->getOpenGraphType(); ?>"/>
-        <meta property="og:title" content="<?php echo $block->getTitle(); ?>"/>
-        <meta property="og:description" content="<?php echo $block->getDescription(); ?>"/>
-        <meta property="og:url" content="<?php echo $block->getSiteUrl(); ?>"/>
-        <meta property="og:image" content="<?php echo $block->getSiteLogo(); ?>"/>
+<?php foreach ($block->getStructuredData() as $json): ?>
+    <script type="application/ld+json"><?= /* @noEscape */ $json ?></script>
+<?php endforeach; ?>
+<?php if ($block->isOpenGraphEnabled()): ?>
+    <?php // Magento adds the Open Graph tags of products itself ?>
+    <?php if (! $block->isProductPage()): ?>
+        <meta property="og:type" content="<?= $escaper->escapeHtmlAttr($block->getOpenGraphType()) ?>"/>
+        <meta property="og:title" content="<?= $escaper->escapeHtmlAttr($block->getPageTitle()) ?>"/>
+        <?php if ($block->getPageDescription() !== ''): ?>
+            <meta property="og:description" content="<?= $escaper->escapeHtmlAttr($block->getPageDescription()) ?>"/>
+        <?php endif; ?>
+        <meta property="og:url" content="<?= $escaper->escapeUrl($block->getPageUrl()) ?>"/>
+        <meta property="og:image" content="<?= $escaper->escapeUrl($block->getImageUrl()) ?>"/>
     <?php endif; ?>
-    <meta property="og:site_name" content="<?php echo $block->getSiteName(); ?>"/>
+    <?php if ($block->getSiteName() !== ''): ?>
+        <meta property="og:site_name" content="<?= $escaper->escapeHtmlAttr($block->getSiteName()) ?>"/>
+    <?php endif; ?>
 <?php endif; ?>
-<?php if ($block->addFacebookData()): ?>
-    <meta property="fb:app_id" content="<?php echo $block->getFacebookAppId(); ?>"/>
+<?php if ($block->isFacebookEnabled()): ?>
+    <meta property="fb:app_id" content="<?= $escaper->escapeHtmlAttr($block->getFacebookAppId()) ?>"/>
 <?php endif; ?>
-<?php if ($block->addTwitterCardData()): ?>
-    <meta property="twitter:card" content="<?php echo $block->getTwitterCardType(); ?>"/>
-    <meta property="twitter:site" content="<?php echo $block->getTwitterCardUserName(); ?>"/>
-    <meta property="twitter:title" content="<?php echo $block->getTitle(); ?>"/>
-    <meta property="twitter:description" content="<?php echo $block->getDescription(); ?>"/>
-    <meta property="twitter:image" content="<?php echo $block->getSiteLogo(); ?>"/>
+<?php if ($block->isTwitterCardEnabled()): ?>
+    <meta name="twitter:card" content="summary"/>
+    <?php if ($block->getTwitterUserName() !== ''): ?>
+        <meta name="twitter:site" content="<?= $escaper->escapeHtmlAttr($block->getTwitterUserName()) ?>"/>
+    <?php endif; ?>
+    <meta name="twitter:title" content="<?= $escaper->escapeHtmlAttr($block->getPageTitle()) ?>"/>
+    <?php if ($block->getPageDescription() !== ''): ?>
+        <meta name="twitter:description" content="<?= $escaper->escapeHtmlAttr($block->getPageDescription()) ?>"/>
+    <?php endif; ?>
+    <meta name="twitter:image" content="<?= $escaper->escapeUrl($block->getImageUrl()) ?>"/>
 <?php endif; ?>

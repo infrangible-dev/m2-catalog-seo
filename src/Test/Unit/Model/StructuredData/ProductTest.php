@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CatalogSeo\Test\Unit\Model\StructuredData;
+
+use ArrayIterator;
+use FeWeDev\Base\Variables;
+use Infrangible\CatalogSeo\Model\StructuredData\Product;
+use Infrangible\CatalogSeo\Model\StructuredData\ProductAttributes;
+use Infrangible\CatalogSeo\Model\StructuredData\Reviews;
+use Infrangible\CatalogSeo\Model\Text;
+use Infrangible\CatalogSeo\Test\Unit\ConfigTestCase;
+use Magento\Catalog\Helper\Product as ProductHelper;
+use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product as ProductModel;
+use Magento\Catalog\Model\Product\Media\Config as MediaConfig;
+use Magento\Catalog\Model\Product\Type\Simple;
+use Magento\Catalog\Model\Product\Url;
+use Magento\Catalog\Model\ResourceModel\Category\Collection;
+use Magento\Catalog\Pricing\Price\FinalPrice;
+use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
+use Magento\Framework\Pricing\Amount\AmountInterface;
+use Magento\Framework\Pricing\PriceInfo\Base;
+use Magento\Store\Model\Store;
+
+/**
+ * Tests the structured data of products.
+ */
+class ProductTest extends ConfigTestCase
+{
+    /**
+     * Creates the product data with the settings and the attribute values of the properties.
+     *
+     * @param array<string, string> $values
+     * @param array<string, string> $attributeValues values by property, the enabled properties
+     *
+     * @return Product
+     */
+    private function createProductData(array $values, array $attributeValues = []): Product
+    {
+        $productAttributes = $this->createStub(ProductAttributes::class);
+        $productAttributes->method('isEnabled')->willReturnCallback(
+            fn(string $property): bool => array_key_exists($property, $attributeValues)
+        );
+        $productAttributes->method('getValue')->willReturnCallback(
+            fn(ProductModel $product, string $property): string => $attributeValues[ $property ] ?? ''
+        );
+
+        $reviews = $this->createStub(Reviews::class);
+        $reviews->method('getAggregateRating')->willReturn(
+            ['@type' => 'AggregateRating', 'reviewCount' => 2, 'ratingValue' => 4.5]
+        );
+        $reviews->method('getReviews')->willReturn([]);
+
+        $store = $this->createStub(Store::class);
+        $store->method('getCurrentCurrencyCode')->willReturn('EUR');
+        $store->method('getRootCategoryId')->willReturn('2');
+
+        $storeHelper = $this->createStoreHelper($values);
+        $storeHelper->method('getStore')->willReturn($store);
+
+        $mediaConfig = $this->createStub(MediaConfig::class);
+        $mediaConfig->method('getMediaUrl')->willReturnCallback(
+            fn(string $file): string => 'https://shop.test/media/catalog/product' . $file
+        );
+
+        return new Product(
+            $this->createConfig($values),
+            $productAttributes,
+            $reviews,
+            $storeHelper,
+            new Text(),
+            new Variables(),
+            $this->createStub(ProductHelper::class),
+            $mediaConfig
+        );
+    }
+
+    /**
+     * Creates a product.
+     *
+     * @param string $sku
+     * @param float $finalPrice
+     * @param bool $salable
+     * @param list<ProductModel>|null $variants the variants of a configurable product, null for a simple product
+     *
+     * @return ProductModel
+     */
+    private function createProduct(
+        string $sku,
+        float $finalPrice,
+        bool $salable = true,
+        ?array $variants = null
+    ): ProductModel {
+        $amount = $this->createStub(AmountInterface::class);
+        $amount->method('getValue')->willReturn($finalPrice);
+
+        $price = $this->createStub(FinalPrice::class);
+        $price->method('getAmount')->willReturn($amount);
+
+        $priceInfo = $this->createStub(Base::class);
+        $priceInfo->method('getPrice')->willReturn($price);
+
+        $urlModel = $this->createStub(Url::class);
+        $urlModel->method('getUrl')->willReturn('https://shop.test/' . strtolower($sku) . '.html');
+
+        $category = $this->createStub(Category::class);
+        $category->method('getName')->willReturn('Bags');
+
+        $categoryCollection = $this->createStub(Collection::class);
+        $categoryCollection->method('getIterator')->willReturn(new ArrayIterator([$category]));
+
+        if ($variants === null) {
+            $typeInstance = $this->createStub(Simple::class);
+        } else {
+            $typeInstance = $this->createStub(Configurable::class);
+            $typeInstance->method('getUsedProducts')->willReturn($variants);
+        }
+
+        $product = $this->createStub(ProductModel::class);
+        $product->method('getSku')->willReturn($sku);
+        $product->method('getName')->willReturn('Product ' . $sku);
+        $product->method('getStoreId')->willReturn('1');
+        $product->method('getData')->willReturnCallback(
+            fn(string $key): ?string => $key === 'image' ? '/m/b/' . strtolower($sku) . '.jpg' : null
+        );
+        $product->method('getUrlModel')->willReturn($urlModel);
+        $product->method('getPriceInfo')->willReturn($priceInfo);
+        $product->method('isSalable')->willReturn($salable);
+        $product->method('isComposite')->willReturn($variants !== null);
+        $product->method('getTypeInstance')->willReturn($typeInstance);
+        $product->method('getCategoryCollection')->willReturn($categoryCollection);
+
+        return $product;
+    }
+
+    /**
+     * A simple product has its data, the properties of the attributes and one offer.
+     */
+    public function testReturnsTheDataOfASimpleProduct(): void
+    {
+        $productData = $this->createProductData(
+            [
+                'infrangible_catalogseo/rich_snippets/product'          => '1',
+                'infrangible_catalogseo/rich_snippets/aggregate_rating' => '1',
+                'general/locale/weight_unit'                            => 'kgs'
+            ],
+            ['name' => 'Joust Duffle Bag', 'brand' => 'Luma', 'gtin13' => '4006381333931', 'weight' => '1.5']
+        );
+
+        $this->assertTrue($productData->isEnabled());
+        $this->assertSame(
+            [
+                '@context'        => 'https://schema.org',
+                '@type'           => 'Product',
+                'name'            => 'Joust Duffle Bag',
+                'identifier'      => '24-MB01',
+                'productID'       => '24-MB01',
+                'sku'             => '24-MB01',
+                'url'             => 'https://shop.test/24-mb01.html',
+                'image'           => 'https://shop.test/media/catalog/product/m/b/24-mb01.jpg',
+                'brand'           => ['@type' => 'Brand', 'name' => 'Luma'],
+                'gtin13'          => '4006381333931',
+                'weight'          => ['@type' => 'QuantitativeValue', 'value' => 1.5, 'unitCode' => 'KGM'],
+                'category'        => ['Bags'],
+                'offers'          => [
+                    '@type'         => 'Offer',
+                    'sku'           => '24-MB01',
+                    'url'           => 'https://shop.test/24-mb01.html',
+                    'price'         => 34.0,
+                    'priceCurrency' => 'EUR',
+                    'availability'  => Product::IN_STOCK
+                ],
+                'aggregateRating' => ['@type' => 'AggregateRating', 'reviewCount' => 2, 'ratingValue' => 4.5]
+            ],
+            $productData->getData($this->createProduct('24-MB01', 34.0))
+        );
+    }
+
+    /**
+     * Configurable products get the lowest price of their variants, or with "Aggregate Offer" an offer per variant.
+     */
+    public function testReturnsTheOffersOfTheVariants(): void
+    {
+        $product = $this->createProduct(
+            'WJ01',
+            0.0,
+            true,
+            [$this->createProduct('WJ01-S', 66.4), $this->createProduct('WJ01-M', 59.996, false)]
+        );
+
+        $offer = $this->createProductData([])->getOffers($product);
+
+        $this->assertSame('Offer', $offer[ '@type' ] ?? null);
+        $this->assertSame(60.0, $offer[ 'price' ] ?? null);
+
+        $aggregateOffer = $this->createProductData(['infrangible_catalogseo/rich_snippets/aggregate_offer' => '1'])
+            ->getOffers($product);
+
+        $this->assertSame('AggregateOffer', $aggregateOffer[ '@type' ] ?? null);
+        $this->assertSame(60.0, $aggregateOffer[ 'lowPrice' ] ?? null);
+        $this->assertSame(66.4, $aggregateOffer[ 'highPrice' ] ?? null);
+        $this->assertSame(2, $aggregateOffer[ 'offerCount' ] ?? null);
+        $this->assertSame(
+            [
+                '@type'         => 'Offer',
+                'name'          => 'Product WJ01-M',
+                'sku'           => 'WJ01-M',
+                'url'           => 'https://shop.test/wj01.html',
+                'price'         => 60.0,
+                'priceCurrency' => 'EUR',
+                'availability'  => Product::OUT_OF_STOCK
+            ],
+            is_array($aggregateOffer[ 'offers' ] ?? null) ? ($aggregateOffer[ 'offers' ][ 1 ] ?? null) : null
+        );
+    }
+}

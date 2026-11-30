@@ -1,9 +1,74 @@
 # Infrangible Catalog SEO
 
-## Introduction
+Adds structured data (rich snippets) for the website, the organization and products, Open Graph, Facebook and Twitter
+Card tags, canonical links for the home page and CMS pages, limits for the length of titles and descriptions, and a
+PageMap for the sitemap of [Infrangible Sitemap](https://www.infrangible.dev/modules/sitemap).
 
-This extension adds more structured data to the shop on all sites.
+## Structured data
+
+The data is added as JSON-LD (`<script type="application/ld+json">`) to the head of all pages:
+
+- **WebSite**: base URL and name of the store, optionally with a search action that points to the search results.
+- **Organization**: the shop as a store of a chosen schema.org type (for example ClothingStore), with name, logo,
+  description, email, phone, address, opening hours, accepted currencies and payments, price range and profiles in
+  social networks ("Same As"). Settings with several lines (for example opening hours) become lists.
+- **Product** (product pages): name, SKU, URL, image, the categories of the product in the store, an offer with price,
+  currency and availability, the average rating and the approved reviews. Further properties (brand, manufacturer,
+  model, MPN, GTIN, color, material, weight, dimensions, description) are read from attributes chosen per property,
+  with a fallback attribute and then the attribute with the code of the property.
+
+Prices are the final prices in the currency of the store, with or without tax like in the catalog. Configurable and
+grouped products get the lowest price of their variants or products; with "Aggregate Offer" they get the lowest and
+the highest price with an offer per variant or product, bundle products the lowest and highest price of their
+selections.
+
+On the product page, the main image is also added to the microdata of the Luma theme (`itemprop="image"`), whose
+gallery is built by JavaScript.
+
+## Meta tags
+
+- **Open Graph**: type, title, description, URL and image (the logo) of category, CMS and other pages, and the name of
+  the store. Magento adds the Open Graph tags of product pages itself.
+- **Facebook**: the app ID.
+- **Twitter Card**: card type, the account of the shop, title, description and image (of the product on product
+  pages, else the logo).
+- **Canonical links** for the home page (the base URL of the store) and for CMS pages.
+- **Titles and descriptions**: the page title, the meta title and the meta description are shortened to a maximum
+  length, at the end of a word. The heading of the page stays complete.
+
+## Sitemap
+
+With [Infrangible Sitemap](https://www.infrangible.dev/modules/sitemap), the URLs of products, categories and CMS pages
+get a PageMap with the title and, for products, the rating in half stars.
+
+## Configuration
+
+Stores > Configuration > Infrangible Solutions > Search Engine Optimizations:
+
+- **Page**: maximum lengths of title and description (70 and 150 characters by default, empty or 0 for no limit),
+  canonical links for the home page and CMS pages.
+- **Rich Snippets**: Website (on by default) with Search Action, Organization with its properties, Product (on by
+  default) with Aggregate Offer, Aggregate Rating (optionally on a scale of 0 to 100), Reviews and a Yes/No, an
+  attribute and a fallback attribute per further property.
+- **Open Graph**, **Facebook**, **Twitter Card**, **Sitemap**: off by default.
+
+## Requirements
+
+- Magento Open Source or Adobe Commerce 2.4.6 or newer
+- PHP 8.1 or newer
+- The Luma theme or a theme based on it
+
+## Installation
+
+```bash
+composer require infrangible/m2-catalog-seo
+bin/magento module:enable Infrangible_CatalogSeo
+bin/magento setup:upgrade
+bin/magento cache:flush
+```
+
+In production mode, also run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy`.
 
 ## License
 
-Infrangible SEO is licensed under the MIT License - see the LICENSE file for details.
+Infrangible Catalog SEO is licensed under the MIT License - see the LICENSE file for details.

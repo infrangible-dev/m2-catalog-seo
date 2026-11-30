@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogSeo\Observer;
 
 use Magento\Framework\DataObject;
@@ -9,26 +15,32 @@ use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Loads the names of the categories for the sitemap, for their titles in the PageMap.
  */
 class InfrangibleSitemapAttributesCategory implements ObserverInterface
 {
-    public function execute(Observer $observer)
+    /**
+     * Adds the name to the attributes that the sitemap loads.
+     *
+     * @param Observer $observer
+     *
+     * @return void
+     */
+    public function execute(Observer $observer): void
     {
-        $event = $observer->getEvent();
+        $attributes = $observer->getEvent()->getData('attributes');
 
-        /** @var DataObject $attributes */
-        $attributes = $event->getData('attributes');
+        if (! $attributes instanceof DataObject) {
+            return;
+        }
 
-        $attributeList = $attributes->getData('attributes');
+        $attributeCodes = $attributes->getData('attributes');
+        $attributeCodes = is_array($attributeCodes) ? $attributeCodes : [];
 
-        $attributeList[] = 'name';
+        if (! in_array('name', $attributeCodes, true)) {
+            $attributeCodes[] = 'name';
+        }
 
-        $attributes->setData(
-            'attributes',
-            $attributeList
-        );
+        $attributes->setData('attributes', $attributeCodes);
     }
 }
