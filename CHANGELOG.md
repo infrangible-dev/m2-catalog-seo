@@ -10,8 +10,8 @@
 - Dimension Unit (Rich Snippets): numeric depth, height and width are values with this unit (mm, cm, m, in or ft)
   instead of texts.
 - The Open Graph description of product pages falls back to the meta description of the page; Magento's template
-  only shows the short description and left the tag empty without one. The block `opengraph.general` uses the template
-  `Infrangible_CatalogSeo::product/view/opengraph/general.phtml`.
+  only shows the short description and left the tag empty without one. Magento's block of the Open Graph tags of
+  products uses the template `Infrangible_CatalogSeo::product/view/open-graph.phtml`.
 
 ### Changed
 

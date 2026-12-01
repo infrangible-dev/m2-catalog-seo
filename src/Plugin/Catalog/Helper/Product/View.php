@@ -57,7 +57,7 @@ class View
 
         $titleTemplate = $this->config->getValue('page/product_meta_title');
 
-        if ($titleTemplate !== '' && trim((string)$product->getData('meta_title')) === '') {
+        if ($titleTemplate !== '' && $this->isEmpty($product->getData('meta_title'))) {
             $title = $this->metaTemplate->render($product, $titleTemplate);
 
             if ($title !== '') {
@@ -67,7 +67,7 @@ class View
 
         $descriptionTemplate = $this->config->getValue('page/product_meta_description');
 
-        if ($descriptionTemplate !== '' && trim((string)$product->getData('meta_description')) === '') {
+        if ($descriptionTemplate !== '' && $this->isEmpty($product->getData('meta_description'))) {
             $description = $this->metaTemplate->render($product, $descriptionTemplate);
 
             if ($description !== '') {
@@ -76,5 +76,17 @@ class View
         }
 
         return $result;
+    }
+
+    /**
+     * Checks whether the value of the product is empty or only white space.
+     *
+     * @param mixed $value
+     *
+     * @return bool
+     */
+    private function isEmpty(mixed $value): bool
+    {
+        return ! is_scalar($value) || trim((string)$value) === '';
     }
 }

@@ -5,9 +5,10 @@
  * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
 -->
+<!-- cspell:ignore opengraph -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceBlock name="opengraph.general" template="Infrangible_CatalogSeo::product/view/opengraph/general.phtml">
+        <referenceBlock name="opengraph.general" template="Infrangible_CatalogSeo::product/view/open-graph.phtml">
             <arguments>
                 <argument name="open_graph" xsi:type="object">Infrangible\CatalogSeo\ViewModel\OpenGraph</argument>
             </arguments>

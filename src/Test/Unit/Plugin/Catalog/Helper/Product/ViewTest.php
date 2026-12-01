@@ -102,7 +102,7 @@ class ViewTest extends ConfigTestCase
     /**
      * Without templates, Magento's title and description stay.
      */
-    public function testKeepsMagentosTextsWithoutTemplates(): void
+    public function testKeepsTheTextsOfMagentoWithoutTemplates(): void
     {
         $this->assertSame([null, null], $this->runPlugin([], []));
     }

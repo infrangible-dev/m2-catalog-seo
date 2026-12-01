@@ -13,7 +13,8 @@ namespace Infrangible\CatalogSeo\Model\Config\Source;
 use Magento\Framework\Data\OptionSourceInterface;
 
 /**
- * The units of the dimensions of products: the UN/CEFACT common codes of schema.org with their symbols, or no unit.
+ * The units of the dimensions of products: the unit codes of schema.org (common codes of the UN) with their symbols, or
+ * no unit.
  */
 class DimensionUnit implements OptionSourceInterface
 {
