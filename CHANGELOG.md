@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+### Added
+
+- Products without description get the text of the template "Product Meta Description" as description in `llms.txt`,
+  `llms-full.txt` and the Markdown versions of Infrangible AI Visibility (observer of the event
+  `infrangible_aivisibility_product_description`).
+
 ## 2.1.0
 
 ### Added

@@ -49,6 +49,12 @@ gallery is built by JavaScript.
 - **Titles and descriptions**: the page title, the meta title and the meta description are shortened to a maximum
   length, at the end of a word. The heading of the page stays complete.
 
+## AI visibility
+
+With [Infrangible AI Visibility](https://www.infrangible.dev/modules/ai-visibility), products without description get
+the text of the template "Product Meta Description" as description in `llms.txt`, `llms-full.txt` and their Markdown
+versions.
+
 ## Sitemap
 
 With [Infrangible Sitemap](https://www.infrangible.dev/modules/sitemap), the URLs of products, categories and CMS pages
