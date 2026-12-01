@@ -43,7 +43,7 @@ class ProductAttributes
         'width'
     ];
 
-    /** @var array<int, string> The codes of the attributes by ID, an empty text for missing attributes. */
+    /** @var array<int|string, string> The codes of the attributes by ID, an empty text for missing attributes. */
     private array $attributeCodes = [];
 
     /**
@@ -85,11 +85,11 @@ class ProductAttributes
      */
     public function getValue(Product $product, string $property): string
     {
+        $path = sprintf('rich_snippets/%s_attribute_id', $property);
+
         $attributeCodes = [
-            $this->getAttributeCode($this->config->getNumber(sprintf('rich_snippets/%s_attribute_id', $property))),
-            $this->getAttributeCode(
-                $this->config->getNumber(sprintf('rich_snippets/%s_attribute_id_backup', $property))
-            ),
+            $this->getAttributeCode($this->config->getValue($path)),
+            $this->getAttributeCode($this->config->getValue($path . '_backup')),
             $property
         ];
 
@@ -105,37 +105,41 @@ class ProductAttributes
     }
 
     /**
-     * Returns the code of the attribute with the ID.
+     * Returns the code of the attribute of the setting.
      *
-     * @param int $attributeId
+     * The setting holds the code of the attribute; settings saved before version 2.1.0 hold its ID.
+     *
+     * @param string $value the code or the ID of the attribute
      *
      * @return string an empty text if there is no such attribute
      */
-    private function getAttributeCode(int $attributeId): string
+    private function getAttributeCode(string $value): string
     {
-        if ($attributeId === 0) {
-            return '';
+        if (preg_match('/^\d+$/', $value) !== 1) {
+            return $value;
         }
 
-        if (! array_key_exists($attributeId, $this->attributeCodes)) {
-            $attribute = $this->attributeHelper->loadAttribute($attributeId);
+        if (! array_key_exists($value, $this->attributeCodes)) {
+            $attribute = $this->attributeHelper->loadAttribute((int)$value);
 
-            $this->attributeCodes[ $attributeId ] =
+            $this->attributeCodes[ $value ] =
                 $attribute->getId() ? $this->variables->stringValueOrDefault($attribute->getAttributeCode()) : '';
         }
 
-        return $this->attributeCodes[ $attributeId ];
+        return $this->attributeCodes[ $value ];
     }
 
     /**
      * Returns the value of the attribute of the product in its store as plain text.
+     *
+     * Options give their labels instead of their IDs, the labels of several options are joined with commas.
      *
      * @param Product $product
      * @param string $attributeCode
      *
      * @return string an empty text if the attribute has no value or does not exist
      */
-    private function getAttributeValue(Product $product, string $attributeCode): string
+    public function getAttributeValue(Product $product, string $attributeCode): string
     {
         try {
             $value = $this->attributeHelper->getProductAttributeValue(

@@ -44,6 +44,9 @@ class Product
     /** Properties that are things with a name, not texts. */
     private const NAMED_PROPERTIES = ['brand' => 'Brand', 'manufacturer' => 'Organization'];
 
+    /** The properties that are dimensions, values with the unit of the setting "Dimension Unit". */
+    private const DIMENSIONS = ['depth', 'height', 'width'];
+
     /**
      * @param Config $config
      * @param ProductAttributes $productAttributes
@@ -180,6 +183,12 @@ class Product
                 'value'    => (float)$value,
                 'unitCode' => $weightUnit === 'lbs' ? 'LBR' : 'KGM'
             ];
+        }
+
+        $dimensionUnit = $this->config->getValue('rich_snippets/dimension_unit');
+
+        if (in_array($property, self::DIMENSIONS, true) && is_numeric($value) && $dimensionUnit !== '') {
+            return ['@type' => 'QuantitativeValue', 'value' => (float)$value, 'unitCode' => $dimensionUnit];
         }
 
         return $value;

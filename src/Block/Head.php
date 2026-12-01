@@ -218,7 +218,8 @@ class Head extends Template
     /**
      * Returns the description of the page.
      *
-     * The description of the category or the short description of the product, else the meta description.
+     * The description of the category or the short description of the product, else the meta description of the page,
+     * else the default description of the store.
      *
      * @return string
      */
@@ -235,10 +236,13 @@ class Head extends Template
             $description = $this->pageConfig->getDescription();
         }
 
-        $description = $this->text->truncate(
-            $this->text->clean($description),
-            $this->config->getNumber('page/title_max_description')
-        );
+        $description = $this->text->clean($description);
+
+        if ($description === '') {
+            $description = $this->text->clean($this->pageConfig->getDescription());
+        }
+
+        $description = $this->text->truncate($description, $this->config->getNumber('page/title_max_description'));
 
         return $description !== '' ? $description :
             $this->text->clean($this->config->getStoreValue('design/head/default_description'));

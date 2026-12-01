@@ -221,4 +221,30 @@ class ProductTest extends ConfigTestCase
             is_array($aggregateOffer[ 'offers' ] ?? null) ? ($aggregateOffer[ 'offers' ][ 1 ] ?? null) : null
         );
     }
+
+    /**
+     * Numeric dimensions are values with the unit of the setting "Dimension Unit", texts without unit.
+     */
+    public function testReturnsTheDimensionsWithTheUnit(): void
+    {
+        $attributeValues = ['depth' => 'flat', 'height' => '60', 'width' => '80.5'];
+
+        $data = $this->createProductData(
+            [
+                'infrangible_catalogseo/rich_snippets/product'        => '1',
+                'infrangible_catalogseo/rich_snippets/dimension_unit' => 'CMT'
+            ],
+            $attributeValues
+        )->getData($this->createProduct('ART-1', 900.0));
+
+        $this->assertSame('flat', $data[ 'depth' ]);
+        $this->assertSame(['@type' => 'QuantitativeValue', 'value' => 60.0, 'unitCode' => 'CMT'], $data[ 'height' ]);
+        $this->assertSame(['@type' => 'QuantitativeValue', 'value' => 80.5, 'unitCode' => 'CMT'], $data[ 'width' ]);
+
+        $data = $this->createProductData(['infrangible_catalogseo/rich_snippets/product' => '1'], $attributeValues)
+            ->getData($this->createProduct('ART-1', 900.0));
+
+        $this->assertSame('60', $data[ 'height' ]);
+        $this->assertSame('80.5', $data[ 'width' ]);
+    }
 }

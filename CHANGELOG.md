@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- Product Meta Title and Product Meta Description (Page): templates for the meta title and description of products
+  without their own, with placeholders `{{code}}` for the values of attributes (labels of options, several options
+  joined with commas) and sections in square brackets that are left out if one of their placeholders has no value.
+- Dimension Unit (Rich Snippets): numeric depth, height and width are values with this unit (mm, cm, m, in or ft)
+  instead of texts.
+- The Open Graph description of product pages falls back to the meta description of the page; Magento's template
+  only shows the short description and left the tag empty without one. The block `opengraph.general` uses the template
+  `Infrangible_CatalogSeo::product/view/opengraph/general.phtml`.
+
+### Changed
+
+- The attribute settings of the product properties save the code of the attribute instead of its ID, so that the
+  settings stay valid in other installations of the shop (for example in `app/etc/config.php`). A data patch converts
+  saved IDs; IDs in settings still work.
+- Requires `infrangible/m2-core` 5.0.9 for the labels of multiselect attributes.
+
+### Fixed
+
+- The description of Open Graph and Twitter Card falls back to the meta description of the page before the default
+  description of the store, for products without short description and categories without description (for example
+  a meta description that another module sets).
+- Multiselect attributes of product properties had no value (fixed in `infrangible/m2-core` 5.0.9).
+
 ## 2.0.0
 
 ### Breaking changes

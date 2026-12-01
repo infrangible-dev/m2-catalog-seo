@@ -128,4 +128,34 @@ class ProductAttributesTest extends ConfigTestCase
         $this->assertSame('Red, Blue', $productAttributes->getValue($this->createProduct(), 'brand'));
         $this->assertSame('', $productAttributes->getValue($this->createProduct(), 'gtin'));
     }
+
+    /**
+     * The settings hold the codes of the attributes; IDs of settings saved before version 2.1.0 still work.
+     */
+    public function testReadsTheAttributesByCodeOrId(): void
+    {
+        $productAttributes = $this->createProductAttributes(
+            [
+                'infrangible_catalogseo/rich_snippets/material_attribute_id'        => 'artwork_support',
+                'infrangible_catalogseo/rich_snippets/material_attribute_id_backup' => '84',
+                'infrangible_catalogseo/rich_snippets/color_attribute_id'           => '99'
+            ],
+            [84 => 'fabric'],
+            ['artwork_support' => 'Canvas', 'fabric' => 'Cotton', 'color' => 'Red']
+        );
+
+        $this->assertSame('Canvas', $productAttributes->getValue($this->createProduct(), 'material'));
+        $this->assertSame('Red', $productAttributes->getValue($this->createProduct(), 'color'));
+
+        $productAttributes = $this->createProductAttributes(
+            [
+                'infrangible_catalogseo/rich_snippets/material_attribute_id'        => 'artwork_support',
+                'infrangible_catalogseo/rich_snippets/material_attribute_id_backup' => '84'
+            ],
+            [84 => 'fabric'],
+            ['artwork_support' => '', 'fabric' => 'Cotton']
+        );
+
+        $this->assertSame('Cotton', $productAttributes->getValue($this->createProduct(), 'material'));
+    }
 }

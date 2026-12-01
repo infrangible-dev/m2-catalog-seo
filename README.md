@@ -1,8 +1,9 @@
 # Infrangible Catalog SEO
 
 Adds structured data (rich snippets) for the website, the organization and products, Open Graph, Facebook and Twitter
-Card tags, canonical links for the home page and CMS pages, limits for the length of titles and descriptions, and a
-PageMap for the sitemap of [Infrangible Sitemap](https://www.infrangible.dev/modules/sitemap).
+Card tags, canonical links for the home page and CMS pages, meta titles and descriptions of products from templates,
+limits for the length of titles and descriptions, and a PageMap for the sitemap of
+[Infrangible Sitemap](https://www.infrangible.dev/modules/sitemap).
 
 ## Structured data
 
@@ -15,7 +16,9 @@ The data is added as JSON-LD (`<script type="application/ld+json">`) to the head
 - **Product** (product pages): name, SKU, URL, image, the categories of the product in the store, an offer with price,
   currency and availability, the average rating and the approved reviews. Further properties (brand, manufacturer,
   model, MPN, GTIN, color, material, weight, dimensions, description) are read from attributes chosen per property,
-  with a fallback attribute and then the attribute with the code of the property.
+  with a fallback attribute and then the attribute with the code of the property. The settings save the code of the
+  attribute, so they can be locked in `app/etc/config.php` for all installations of a shop. Numeric dimensions get
+  the unit of the setting "Dimension Unit".
 
 Prices are the final prices in the currency of the store, with or without tax like in the catalog. Configurable and
 grouped products get the lowest price of their variants or products; with "Aggregate Offer" they get the lowest and
@@ -28,11 +31,21 @@ gallery is built by JavaScript.
 ## Meta tags
 
 - **Open Graph**: type, title, description, URL and image (the logo) of category, CMS and other pages, and the name of
-  the store. Magento adds the Open Graph tags of product pages itself.
+  the store. Magento adds the Open Graph tags of product pages itself; their description falls back to the meta
+  description of the page for products without short description.
 - **Facebook**: the app ID.
 - **Twitter Card**: card type, the account of the shop, title, description and image (of the product on product
   pages, else the logo).
 - **Canonical links** for the home page (the base URL of the store) and for CMS pages.
+- **Product meta title and description** from templates, for products without their own: `{{code}}` stands for the
+  value of the attribute with this code (the labels of options, several options joined with commas), text in square
+  brackets is left out if one of its placeholders has no value. Sections can be nested. For example:
+
+  ```text
+  {{name}} – Original Painting[, {{width}} x {{height}} cm] | My Shop
+  "{{name}}" by {{manufacturer}}[: {{technique}}[ on {{support}}]]. A unique piece.
+  ```
+
 - **Titles and descriptions**: the page title, the meta title and the meta description are shortened to a maximum
   length, at the end of a word. The heading of the page stays complete.
 
@@ -46,10 +59,11 @@ get a PageMap with the title and, for products, the rating in half stars.
 Stores > Configuration > Infrangible Solutions > Search Engine Optimizations:
 
 - **Page**: maximum lengths of title and description (70 and 150 characters by default, empty or 0 for no limit),
-  canonical links for the home page and CMS pages.
+  canonical links for the home page and CMS pages, the templates of the product meta title and description (empty by
+  default: Magento's meta title and description).
 - **Rich Snippets**: Website (on by default) with Search Action, Organization with its properties, Product (on by
   default) with Aggregate Offer, Aggregate Rating (optionally on a scale of 0 to 100), Reviews and a Yes/No, an
-  attribute and a fallback attribute per further property.
+  attribute and a fallback attribute per further property, and the unit of the dimensions.
 - **Open Graph**, **Facebook**, **Twitter Card**, **Sitemap**: off by default.
 
 ## Requirements

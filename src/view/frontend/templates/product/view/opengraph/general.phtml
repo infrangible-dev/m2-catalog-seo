@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+use Infrangible\CatalogSeo\ViewModel\OpenGraph;
+use Magento\Catalog\Block\Product\View;
+use Magento\Catalog\Pricing\Price\FinalPrice;
+use Magento\Framework\Escaper;
+
+/**
+ * The Open Graph tags of product pages like Magento_Catalog::product/view/opengraph/general.phtml, with the meta
+ * description of the page as description of products without short description.
+ *
+ * @var View $block
+ * @var Escaper $escaper
+ */
+
+/** @var OpenGraph $openGraph */
+$openGraph = $block->getData('open_graph');
+$product = $block->getProduct();
+?>
+<meta property="og:type" content="product" />
+<meta property="og:title"
+      content="<?= $escaper->escapeHtmlAttr($block->stripTags($product->getName())) ?>" />
+<meta property="og:image"
+      content="<?= $escaper->escapeUrl($block->getImage($product, 'product_base_image')->getImageUrl()) ?>" />
+<meta property="og:description"
+      content="<?= $escaper->escapeHtmlAttr($openGraph->getProductDescription($product)) ?>" />
+<meta property="og:url" content="<?= $escaper->escapeUrl($product->getProductUrl()) ?>" />
+<?php if ($product->getCanShowPrice() !== false && $priceAmount = $product
+          ->getPriceInfo()
+          ->getPrice(FinalPrice::PRICE_CODE)
+          ->getAmount()):?>
+    <meta property="product:price:amount" content="<?= $escaper->escapeHtmlAttr($priceAmount) ?>"/>
+    <?= $block->getChildHtml('meta.currency') ?>
+<?php endif;?>

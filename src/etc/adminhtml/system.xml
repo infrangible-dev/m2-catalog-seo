@@ -32,6 +32,14 @@
                     <label>Use Canonical Link Meta Tag For CMS Pages</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
+                <field id="product_meta_title" type="text" sortOrder="50" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Product Meta Title</label>
+                    <comment><![CDATA[Meta title of products without their own. {{code}} stands for the value of the attribute with this code, text in square brackets is left out if one of its attributes has no value. For example: {{name}}[, {{color}}] | My Shop. Empty to keep the meta title of Magento.]]></comment>
+                </field>
+                <field id="product_meta_description" type="textarea" sortOrder="60" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Product Meta Description</label>
+                    <comment><![CDATA[Meta description of products without their own, with placeholders like the title. For example: {{name}} by {{manufacturer}}[ in {{color}}]. Empty to keep the meta description of Magento.]]></comment>
+                </field>
             </group>
             <group id="rich_snippets" sortOrder="20" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Rich Snippets</label>
@@ -162,7 +170,7 @@
                 <field id="name_attribute_id" type="select" sortOrder="211" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="name">1</field>
@@ -170,7 +178,7 @@
                 </field>
                 <field id="name_attribute_id_backup" type="select" sortOrder="212" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="name">1</field>
@@ -186,7 +194,7 @@
                 <field id="description_attribute_id" type="select" sortOrder="221" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="description">1</field>
@@ -194,7 +202,7 @@
                 </field>
                 <field id="description_attribute_id_backup" type="select" sortOrder="222" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="description">1</field>
@@ -210,7 +218,7 @@
                 <field id="brand_attribute_id" type="select" sortOrder="231" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="brand">1</field>
@@ -218,7 +226,7 @@
                 </field>
                 <field id="brand_attribute_id_backup" type="select" sortOrder="232" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="brand">1</field>
@@ -234,7 +242,7 @@
                 <field id="manufacturer_attribute_id" type="select" sortOrder="241" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="manufacturer">1</field>
@@ -242,7 +250,7 @@
                 </field>
                 <field id="manufacturer_attribute_id_backup" type="select" sortOrder="242" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="manufacturer">1</field>
@@ -258,7 +266,7 @@
                 <field id="model_attribute_id" type="select" sortOrder="251" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="model">1</field>
@@ -266,7 +274,7 @@
                 </field>
                 <field id="model_attribute_id_backup" type="select" sortOrder="252" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="model">1</field>
@@ -282,7 +290,7 @@
                 <field id="mpn_attribute_id" type="select" sortOrder="261" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="mpn">1</field>
@@ -290,7 +298,7 @@
                 </field>
                 <field id="mpn_attribute_id_backup" type="select" sortOrder="262" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="mpn">1</field>
@@ -306,7 +314,7 @@
                 <field id="gtin_attribute_id" type="select" sortOrder="271" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin">1</field>
@@ -314,7 +322,7 @@
                 </field>
                 <field id="gtin_attribute_id_backup" type="select" sortOrder="272" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin">1</field>
@@ -330,7 +338,7 @@
                 <field id="gtin8_attribute_id" type="select" sortOrder="281" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin8">1</field>
@@ -338,7 +346,7 @@
                 </field>
                 <field id="gtin8_attribute_id_backup" type="select" sortOrder="282" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin8">1</field>
@@ -354,7 +362,7 @@
                 <field id="gtin12_attribute_id" type="select" sortOrder="291" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin12">1</field>
@@ -362,7 +370,7 @@
                 </field>
                 <field id="gtin12_attribute_id_backup" type="select" sortOrder="292" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin12">1</field>
@@ -378,7 +386,7 @@
                 <field id="gtin13_attribute_id" type="select" sortOrder="301" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin13">1</field>
@@ -386,7 +394,7 @@
                 </field>
                 <field id="gtin13_attribute_id_backup" type="select" sortOrder="302" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin13">1</field>
@@ -402,7 +410,7 @@
                 <field id="gtin14_attribute_id" type="select" sortOrder="311" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin14">1</field>
@@ -410,7 +418,7 @@
                 </field>
                 <field id="gtin14_attribute_id_backup" type="select" sortOrder="312" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="gtin14">1</field>
@@ -426,7 +434,7 @@
                 <field id="color_attribute_id" type="select" sortOrder="321" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="color">1</field>
@@ -434,7 +442,7 @@
                 </field>
                 <field id="color_attribute_id_backup" type="select" sortOrder="322" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="color">1</field>
@@ -450,7 +458,7 @@
                 <field id="material_attribute_id" type="select" sortOrder="331" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="material">1</field>
@@ -458,7 +466,7 @@
                 </field>
                 <field id="material_attribute_id_backup" type="select" sortOrder="332" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="material">1</field>
@@ -474,7 +482,7 @@
                 <field id="weight_attribute_id" type="select" sortOrder="341" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="weight">1</field>
@@ -482,10 +490,18 @@
                 </field>
                 <field id="weight_attribute_id_backup" type="select" sortOrder="342" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="weight">1</field>
+                    </depends>
+                </field>
+                <field id="dimension_unit" type="select" sortOrder="345" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Dimension Unit</label>
+                    <comment>The unit of the numbers of depth, height and width. Without unit, the dimensions are texts.</comment>
+                    <source_model>Infrangible\CatalogSeo\Model\Config\Source\DimensionUnit</source_model>
+                    <depends>
+                        <field id="product">1</field>
                     </depends>
                 </field>
                 <field id="depth" type="select" sortOrder="350" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -498,7 +514,7 @@
                 <field id="depth_attribute_id" type="select" sortOrder="351" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="depth">1</field>
@@ -506,7 +522,7 @@
                 </field>
                 <field id="depth_attribute_id_backup" type="select" sortOrder="352" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="depth">1</field>
@@ -522,7 +538,7 @@
                 <field id="height_attribute_id" type="select" sortOrder="361" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="height">1</field>
@@ -530,7 +546,7 @@
                 </field>
                 <field id="height_attribute_id_backup" type="select" sortOrder="362" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="height">1</field>
@@ -546,7 +562,7 @@
                 <field id="width_attribute_id" type="select" sortOrder="371" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Attribute</label>
                     <comment>Without attribute or value: the fallback attribute, then the attribute with the code of the property.</comment>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="width">1</field>
@@ -554,7 +570,7 @@
                 </field>
                 <field id="width_attribute_id_backup" type="select" sortOrder="372" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
-                    <source_model>Infrangible\Core\Model\Config\Source\Attribute</source_model>
+                    <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
                     <depends>
                         <field id="product">1</field>
                         <field id="width">1</field>
