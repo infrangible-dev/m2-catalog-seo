@@ -76,12 +76,12 @@ class ProductAttributes
      * Returns the value of the property as plain text, with the labels of options instead of their IDs.
      *
      * The value comes from the chosen attribute, else from the fallback attribute, else from the attribute with the
-     * code of the property.
+     * code of the property, else from the setting "Default Value" of the property.
      *
      * @param Product $product
      * @param string $property
      *
-     * @return string an empty text if no attribute has a value
+     * @return string an empty text if no attribute has a value and there is no default value
      */
     public function getValue(Product $product, string $property): string
     {
@@ -101,7 +101,7 @@ class ProductAttributes
             }
         }
 
-        return '';
+        return $this->text->clean($this->config->getValue(sprintf('rich_snippets/%s_default', $property)));
     }
 
     /**

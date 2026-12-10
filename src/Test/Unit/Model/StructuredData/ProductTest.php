@@ -12,6 +12,8 @@ namespace Infrangible\CatalogSeo\Test\Unit\Model\StructuredData;
 
 use ArrayIterator;
 use FeWeDev\Base\Variables;
+use Infrangible\CatalogSeo\Model\Product\MetaTemplate;
+use Infrangible\CatalogSeo\Model\StructuredData\OfferPolicies;
 use Infrangible\CatalogSeo\Model\StructuredData\Product;
 use Infrangible\CatalogSeo\Model\StructuredData\ProductAttributes;
 use Infrangible\CatalogSeo\Model\StructuredData\Reviews;
@@ -71,15 +73,25 @@ class ProductTest extends ConfigTestCase
             fn(string $file): string => 'https://shop.test/media/catalog/product' . $file
         );
 
+        $metaTemplate = $this->createStub(MetaTemplate::class);
+        $metaTemplate->method('render')->willReturnCallback(
+            fn(ProductModel $product, string $template): string =>
+                str_replace('{{sku}}', (string)$product->getSku(), $template)
+        );
+
+        $config = $this->createConfig($values);
+
         return new Product(
-            $this->createConfig($values),
+            $config,
             $productAttributes,
             $reviews,
             $storeHelper,
             new Text(),
             new Variables(),
             $this->createStub(ProductHelper::class),
-            $mediaConfig
+            $mediaConfig,
+            new OfferPolicies($config),
+            $metaTemplate
         );
     }
 
@@ -90,6 +102,7 @@ class ProductTest extends ConfigTestCase
      * @param float $finalPrice
      * @param bool $salable
      * @param list<ProductModel>|null $variants the variants of a configurable product, null for a simple product
+     * @param string|null $metaDescription
      *
      * @return ProductModel
      */
@@ -97,7 +110,8 @@ class ProductTest extends ConfigTestCase
         string $sku,
         float $finalPrice,
         bool $salable = true,
-        ?array $variants = null
+        ?array $variants = null,
+        ?string $metaDescription = null
     ): ProductModel {
         $amount = $this->createStub(AmountInterface::class);
         $amount->method('getValue')->willReturn($finalPrice);
@@ -129,7 +143,11 @@ class ProductTest extends ConfigTestCase
         $product->method('getName')->willReturn('Product ' . $sku);
         $product->method('getStoreId')->willReturn('1');
         $product->method('getData')->willReturnCallback(
-            fn(string $key): ?string => $key === 'image' ? '/m/b/' . strtolower($sku) . '.jpg' : null
+            fn(string $key): ?string => match ($key) {
+                'image'            => '/m/b/' . strtolower($sku) . '.jpg',
+                'meta_description' => $metaDescription,
+                default            => null
+            }
         );
         $product->method('getUrlModel')->willReturn($urlModel);
         $product->method('getPriceInfo')->willReturn($priceInfo);
@@ -246,5 +264,76 @@ class ProductTest extends ConfigTestCase
 
         $this->assertSame('60', $data[ 'height' ]);
         $this->assertSame('80.5', $data[ 'width' ]);
+    }
+
+    /**
+     * Without value of the attributes, the description is the meta description of the product, else the text of the
+     * template "Product Meta Description".
+     */
+    public function testReturnsTheMetaDescriptionAsDescription(): void
+    {
+        $values = [
+            'infrangible_catalogseo/rich_snippets/product'         => '1',
+            'infrangible_catalogseo/page/product_meta_description' => 'Painting {{sku}}. A unique piece.'
+        ];
+
+        $data = $this->createProductData($values, ['description' => ''])
+            ->getData($this->createProduct('ART-1', 900.0));
+
+        $this->assertSame('Painting ART-1. A unique piece.', $data[ 'description' ]);
+
+        $data = $this->createProductData($values, ['description' => ''])
+            ->getData($this->createProduct('ART-1', 900.0, true, null, ' <p>Own text</p> '));
+
+        $this->assertSame('Own text', $data[ 'description' ]);
+
+        $data = $this->createProductData($values, ['description' => 'Long text'])
+            ->getData($this->createProduct('ART-1', 900.0, true, null, 'Own text'));
+
+        $this->assertSame('Long text', $data[ 'description' ]);
+
+        $data = $this->createProductData(['infrangible_catalogseo/rich_snippets/product' => '1'], ['description' => ''])
+            ->getData($this->createProduct('ART-1', 900.0));
+
+        $this->assertArrayNotHasKey('description', $data);
+    }
+
+    /**
+     * The offer has the shipping details and the return policy of the settings.
+     */
+    public function testReturnsTheOfferWithShippingDetailsAndReturnPolicy(): void
+    {
+        $offer = $this->createProductData(
+            [
+                'infrangible_catalogseo/rich_snippets/shipping_details' => '1',
+                'infrangible_catalogseo/rich_snippets/shipping_rate'    => '9.90',
+                'infrangible_catalogseo/rich_snippets/return_policy'    => '1',
+                'infrangible_catalogseo/rich_snippets/return_days'      => '14',
+                'general/country/allow'                                 => 'DE'
+            ]
+        )->getOffers($this->createProduct('ART-1', 900.0));
+
+        $this->assertSame(
+            [
+                '@type'               => 'OfferShippingDetails',
+                'shippingRate'        => ['@type' => 'MonetaryAmount', 'value' => 9.9, 'currency' => 'EUR'],
+                'shippingDestination' => [['@type' => 'DefinedRegion', 'addressCountry' => 'DE']]
+            ],
+            $offer[ 'shippingDetails' ] ?? null
+        );
+        $this->assertSame(
+            [
+                '@type'                => 'MerchantReturnPolicy',
+                'applicableCountry'    => ['DE'],
+                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                'merchantReturnDays'   => 14
+            ],
+            $offer[ 'hasMerchantReturnPolicy' ] ?? null
+        );
+
+        $offer = $this->createProductData([])->getOffers($this->createProduct('ART-1', 900.0));
+
+        $this->assertArrayNotHasKey('shippingDetails', $offer);
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $offer);
     }
 }

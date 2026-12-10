@@ -12,24 +12,26 @@ namespace Infrangible\CatalogSeo\Test\Unit\Plugin\Catalog\Block\Product\View;
 
 use ArrayIterator;
 use Infrangible\CatalogSeo\Plugin\Catalog\Block\Product\View\Gallery;
+use Infrangible\CatalogSeo\Test\Unit\ConfigTestCase;
 use Magento\Catalog\Block\Product\View\Gallery as GalleryBlock;
 use Magento\Catalog\Helper\Image;
 use Magento\Framework\Data\Collection;
 use Magento\Framework\DataObject;
 use Magento\Framework\Escaper;
-use PHPUnit\Framework\TestCase;
 
 /**
  * Tests the image of the microdata of the product page.
  */
-class GalleryTest extends TestCase
+class GalleryTest extends ConfigTestCase
 {
     /**
      * Creates the plugin.
      *
+     * @param array<string, string> $values the settings
+     *
      * @return Gallery
      */
-    private function createPlugin(): Gallery
+    private function createPlugin(array $values = []): Gallery
     {
         $imageHelper = $this->createStub(Image::class);
         $imageHelper->method('getDefaultPlaceholderUrl')->willReturn('https://shop.test/placeholder.jpg');
@@ -37,7 +39,7 @@ class GalleryTest extends TestCase
         $escaper = $this->createStub(Escaper::class);
         $escaper->method('escapeUrl')->willReturnCallback(fn(string $url): string => htmlspecialchars($url));
 
-        return new Gallery($imageHelper, $escaper);
+        return new Gallery($imageHelper, $escaper, $this->createConfig($values));
     }
 
     /**
@@ -88,6 +90,21 @@ class GalleryTest extends TestCase
         $this->assertSame(
             '<div></div>',
             $plugin->afterToHtml($this->createGallery('product.info.media.video', [$main]), '<div></div>')
+        );
+    }
+
+    /**
+     * With the structured data of products, the product page has no microdata of the product to add the image to.
+     */
+    public function testAddsNoImageWithTheStructuredDataOfProducts(): void
+    {
+        $plugin = $this->createPlugin(['infrangible_catalogseo/rich_snippets/product' => '1']);
+
+        $main = new DataObject(['medium_image_url' => 'https://shop.test/b.jpg', 'main' => true]);
+
+        $this->assertSame(
+            '<div></div>',
+            $plugin->afterToHtml($this->createGallery('product.info.media.image', [$main]), '<div></div>')
         );
     }
 }

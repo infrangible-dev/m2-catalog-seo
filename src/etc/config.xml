@@ -16,6 +16,10 @@
                 <website>1</website>
                 <organization_type>Store</organization_type>
                 <product>1</product>
+                <return_policy_category>MerchantReturnFiniteReturnWindow</return_policy_category>
+                <return_days>14</return_days>
+                <return_method>ReturnByMail</return_method>
+                <return_fees>ReturnFeesCustomerResponsibility</return_fees>
             </rich_snippets>
             <open_graph>
                 <enable>0</enable>

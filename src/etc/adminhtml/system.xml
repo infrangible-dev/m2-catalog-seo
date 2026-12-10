@@ -232,6 +232,14 @@
                         <field id="brand">1</field>
                     </depends>
                 </field>
+                <field id="brand_default" type="text" sortOrder="233" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Default Value</label>
+                    <comment>Without value of the attributes, for example the name of the shop or of the artist.</comment>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="brand">1</field>
+                    </depends>
+                </field>
                 <field id="manufacturer" type="select" sortOrder="240" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Manufacturer</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -251,6 +259,14 @@
                 <field id="manufacturer_attribute_id_backup" type="select" sortOrder="242" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Fallback Attribute</label>
                     <source_model>Infrangible\Core\Model\Config\Source\Attribute\ProductAttributeCode</source_model>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="manufacturer">1</field>
+                    </depends>
+                </field>
+                <field id="manufacturer_default" type="text" sortOrder="243" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Default Value</label>
+                    <comment>Without value of the attributes, for example the name of the shop or of the artist.</comment>
                     <depends>
                         <field id="product">1</field>
                         <field id="manufacturer">1</field>
@@ -574,6 +590,111 @@
                     <depends>
                         <field id="product">1</field>
                         <field id="width">1</field>
+                    </depends>
+                </field>
+                <field id="shipping_details" type="select" sortOrder="400" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Shipping Details</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="product">1</field>
+                    </depends>
+                </field>
+                <field id="shipping_rate" type="text" sortOrder="401" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Shipping Rate</label>
+                    <comment>The shipping costs of one product in the currency of the store. Empty: the price of the carrier Flat Rate if it is active, else no shipping details.</comment>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="shipping_details">1</field>
+                    </depends>
+                </field>
+                <field id="shipping_countries" type="multiselect" sortOrder="402" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Shipping Countries</label>
+                    <comment>None selected: the allowed countries of the store.</comment>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="shipping_details">1</field>
+                    </depends>
+                </field>
+                <field id="handling_time_min" type="text" sortOrder="403" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Minimum Handling Days</label>
+                    <comment>Days from the order until the parcel is handed to the carrier.</comment>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="shipping_details">1</field>
+                    </depends>
+                </field>
+                <field id="handling_time_max" type="text" sortOrder="404" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Maximum Handling Days</label>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="shipping_details">1</field>
+                    </depends>
+                </field>
+                <field id="transit_time_min" type="text" sortOrder="405" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Minimum Transit Days</label>
+                    <comment>Days of the carrier until the delivery.</comment>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="shipping_details">1</field>
+                    </depends>
+                </field>
+                <field id="transit_time_max" type="text" sortOrder="406" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Maximum Transit Days</label>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="shipping_details">1</field>
+                    </depends>
+                </field>
+                <field id="return_policy" type="select" sortOrder="410" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Return Policy</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="product">1</field>
+                    </depends>
+                </field>
+                <field id="return_policy_category" type="select" sortOrder="411" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Returns</label>
+                    <source_model>Infrangible\CatalogSeo\Model\Config\Source\ReturnPolicyCategory</source_model>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="return_policy">1</field>
+                    </depends>
+                </field>
+                <field id="return_days" type="text" sortOrder="412" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Return Days</label>
+                    <comment>Days after the delivery in which the product can be returned.</comment>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="return_policy">1</field>
+                        <field id="return_policy_category">MerchantReturnFiniteReturnWindow</field>
+                    </depends>
+                </field>
+                <field id="return_method" type="select" sortOrder="413" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Return Method</label>
+                    <source_model>Infrangible\CatalogSeo\Model\Config\Source\ReturnMethod</source_model>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="return_policy">1</field>
+                    </depends>
+                </field>
+                <field id="return_fees" type="select" sortOrder="414" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Return Fees</label>
+                    <source_model>Infrangible\CatalogSeo\Model\Config\Source\ReturnFees</source_model>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="return_policy">1</field>
+                    </depends>
+                </field>
+                <field id="return_countries" type="multiselect" sortOrder="415" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Return Countries</label>
+                    <comment>None selected: the allowed countries of the store.</comment>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <depends>
+                        <field id="product">1</field>
+                        <field id="return_policy">1</field>
                     </depends>
                 </field>
             </group>

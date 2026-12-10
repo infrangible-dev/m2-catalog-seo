@@ -130,6 +130,29 @@ class ProductAttributesTest extends ConfigTestCase
     }
 
     /**
+     * Without value of the attributes, the property has the value of the setting "Default Value".
+     */
+    public function testReturnsTheDefaultValue(): void
+    {
+        $productAttributes = $this->createProductAttributes(
+            ['infrangible_catalogseo/rich_snippets/brand_default' => ' Art by Johanna '],
+            [],
+            ['brand' => '']
+        );
+
+        $this->assertSame('Art by Johanna', $productAttributes->getValue($this->createProduct(), 'brand'));
+        $this->assertSame('', $productAttributes->getValue($this->createProduct(), 'gtin'));
+
+        $productAttributes = $this->createProductAttributes(
+            ['infrangible_catalogseo/rich_snippets/brand_default' => 'Art by Johanna'],
+            [],
+            ['brand' => 'Luma']
+        );
+
+        $this->assertSame('Luma', $productAttributes->getValue($this->createProduct(), 'brand'));
+    }
+
+    /**
      * The settings hold the codes of the attributes; IDs of settings saved before version 2.1.0 still work.
      */
     public function testReadsTheAttributesByCodeOrId(): void

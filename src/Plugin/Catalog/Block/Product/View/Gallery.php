@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Infrangible\CatalogSeo\Plugin\Catalog\Block\Product\View;
 
+use Infrangible\CatalogSeo\Model\Config;
 use Magento\Catalog\Block\Product\View\Gallery as Subject;
 use Magento\Catalog\Helper\Image;
 use Magento\Framework\DataObject;
@@ -17,7 +18,8 @@ use Magento\Framework\Escaper;
 
 /**
  * Adds the main image of the product to the microdata of the product page (schema.org Product of Luma), which has
- * none because the gallery is built by JavaScript.
+ * none because the gallery is built by JavaScript. Not if the structured data of products is shown: then the product
+ * page has no microdata of the product.
  */
 class Gallery
 {
@@ -27,9 +29,13 @@ class Gallery
     /**
      * @param Image $imageHelper
      * @param Escaper $escaper
+     * @param Config $config
      */
-    public function __construct(protected Image $imageHelper, protected Escaper $escaper)
-    {
+    public function __construct(
+        protected Image $imageHelper,
+        protected Escaper $escaper,
+        protected Config $config
+    ) {
     }
 
     /**
@@ -42,7 +48,7 @@ class Gallery
      */
     public function afterToHtml(Subject $subject, string $result): string
     {
-        if ($subject->getNameInLayout() !== self::BLOCK_NAME) {
+        if ($subject->getNameInLayout() !== self::BLOCK_NAME || $this->config->isEnabled('rich_snippets/product')) {
             return $result;
         }
 

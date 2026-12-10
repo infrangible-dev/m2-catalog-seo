@@ -21,6 +21,9 @@
     <type name="Magento\Catalog\Helper\Product\View">
         <plugin name="infrangible_catalogseo" type="Infrangible\CatalogSeo\Plugin\Catalog\Helper\Product\View"/>
     </type>
+    <type name="Magento\Framework\Pricing\Render\RendererPool">
+        <plugin name="infrangible_catalogseo" type="Infrangible\CatalogSeo\Plugin\Framework\Pricing\Render\RendererPool"/>
+    </type>
     <type name="Magento\Catalog\Block\Product\View\Gallery">
         <plugin name="infrangible_catalogseo" type="Infrangible\CatalogSeo\Plugin\Catalog\Block\Product\View\Gallery"/>
     </type>

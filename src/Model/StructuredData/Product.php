@@ -12,6 +12,7 @@ namespace Infrangible\CatalogSeo\Model\StructuredData;
 
 use FeWeDev\Base\Variables;
 use Infrangible\CatalogSeo\Model\Config;
+use Infrangible\CatalogSeo\Model\Product\MetaTemplate;
 use Infrangible\CatalogSeo\Model\Text;
 use Infrangible\Core\Helper\Stores;
 use Magento\Catalog\Helper\Product as ProductHelper;
@@ -56,6 +57,8 @@ class Product
      * @param Variables $variables
      * @param ProductHelper $productHelper
      * @param MediaConfig $mediaConfig
+     * @param OfferPolicies $offerPolicies
+     * @param MetaTemplate $metaTemplate
      */
     public function __construct(
         protected Config $config,
@@ -65,7 +68,9 @@ class Product
         protected Text $text,
         protected Variables $variables,
         protected ProductHelper $productHelper,
-        protected MediaConfig $mediaConfig
+        protected MediaConfig $mediaConfig,
+        protected OfferPolicies $offerPolicies,
+        protected MetaTemplate $metaTemplate
     ) {
     }
 
@@ -114,6 +119,10 @@ class Product
 
             $value = $this->productAttributes->getValue($product, $property);
 
+            if ($value === '' && $property === 'description') {
+                $value = $this->getMetaDescription($product);
+            }
+
             if ($value !== '') {
                 $data[ $property ] = $this->formatProperty($property, $value);
             }
@@ -144,6 +153,26 @@ class Product
         }
 
         return $data;
+    }
+
+    /**
+     * Returns the meta description of the product, else the text of the template "Product Meta Description".
+     *
+     * @param ProductModel $product
+     *
+     * @return string an empty text without meta description
+     */
+    private function getMetaDescription(ProductModel $product): string
+    {
+        $metaDescription = $this->text->clean($product->getData('meta_description'));
+
+        if ($metaDescription !== '') {
+            return $metaDescription;
+        }
+
+        $template = $this->config->getValue('page/product_meta_description');
+
+        return $template === '' ? '' : $this->metaTemplate->render($product, $template);
     }
 
     /**
@@ -238,17 +267,47 @@ class Product
                 $aggregateOffer[ 'offers' ] = $childOffers;
             }
 
-            return $aggregateOffer;
+            return $this->addPolicies($aggregateOffer, $currency);
         }
 
-        return [
-            '@type'         => 'Offer',
-            'sku'           => $this->variables->stringValueOrDefault($product->getSku()),
-            'url'           => $url,
-            'price'         => $lowPrice,
-            'priceCurrency' => $currency,
-            'availability'  => $this->getAvailability($product)
-        ];
+        return $this->addPolicies(
+            [
+                '@type'         => 'Offer',
+                'sku'           => $this->variables->stringValueOrDefault($product->getSku()),
+                'url'           => $url,
+                'price'         => $lowPrice,
+                'priceCurrency' => $currency,
+                'availability'  => $this->getAvailability($product)
+            ],
+            $currency
+        );
+    }
+
+    /**
+     * Adds the shipping details and the return policy of the settings to the offer.
+     *
+     * @param array $offer
+     * @param string $currency
+     *
+     * @phpstan-param array<string, mixed> $offer
+     *
+     * @return array<string, mixed>
+     */
+    private function addPolicies(array $offer, string $currency): array
+    {
+        $shippingDetails = $this->offerPolicies->getShippingDetails($currency);
+
+        if ($shippingDetails !== null) {
+            $offer[ 'shippingDetails' ] = $shippingDetails;
+        }
+
+        $returnPolicy = $this->offerPolicies->getReturnPolicy();
+
+        if ($returnPolicy !== null) {
+            $offer[ 'hasMerchantReturnPolicy' ] = $returnPolicy;
+        }
+
+        return $offer;
     }
 
     /**

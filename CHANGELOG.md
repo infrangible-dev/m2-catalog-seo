@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.3.0
+
+### Added
+
+- Shipping Details (Rich Snippets): the offer of products has `shippingDetails` with the shipping rate of the setting
+  (else the price of the active carrier Flat Rate), the shipping countries (else the allowed countries of the store)
+  and the minimum and maximum handling and transit days.
+- Return Policy (Rich Snippets): the offer of products has `hasMerchantReturnPolicy` with returns within a number of
+  days, without time limit or not permitted, the return method, the return fees and the countries.
+- Default Value of brand and manufacturer (Rich Snippets): the value for products whose attributes have none.
+- Products without description get their meta description, else the text of the template "Product Meta Description"
+  as description of the structured data.
+
+### Changed
+
+- With the structured data of products, product pages have no microdata of the Luma theme (`schema.org/Product` on
+  the body, `schema.org/Offer` on the price): Google read it as a second product without availability and
+  description. The main image is only added to that microdata without the structured data of products.
+- Requires `magento/module-directory` for the countries of the settings.
+
 ## 2.2.0
 
 ### Added

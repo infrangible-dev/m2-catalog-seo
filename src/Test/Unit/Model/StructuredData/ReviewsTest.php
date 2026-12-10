@@ -101,7 +101,7 @@ class ReviewsTest extends ConfigTestCase
     {
         $review = $this->createStub(Review::class);
         $review->method('getData')->willReturnCallback(
-            fn(string $key): mixed => [
+            fn(string $key): array|string|null => [
                 'nickname'     => 'Ann',
                 'title'        => 'Great <b>bag</b>',
                 'detail'       => "Roomy\nand light",

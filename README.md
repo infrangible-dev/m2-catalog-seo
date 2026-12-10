@@ -14,19 +14,30 @@ The data is added as JSON-LD (`<script type="application/ld+json">`) to the head
   description, email, phone, address, opening hours, accepted currencies and payments, price range and profiles in
   social networks ("Same As"). Settings with several lines (for example opening hours) become lists.
 - **Product** (product pages): name, SKU, URL, image, the categories of the product in the store, an offer with price,
-  currency and availability, the average rating and the approved reviews. Further properties (brand, manufacturer,
-  model, MPN, GTIN, color, material, weight, dimensions, description) are read from attributes chosen per property,
-  with a fallback attribute and then the attribute with the code of the property. The settings save the code of the
-  attribute, so they can be locked in `app/etc/config.php` for all installations of a shop. Numeric dimensions get
-  the unit of the setting "Dimension Unit".
+  currency and availability, optionally with shipping details and return policy, the average rating and the approved
+  reviews. Further properties (brand, manufacturer, model, MPN, GTIN, color, material, weight, dimensions,
+  description) are read from attributes chosen per property, with a fallback attribute and then the attribute with the
+  code of the property; brand and manufacturer can have a default value for products without one (for example the
+  name of the shop or of the artist). The settings save the code of the attribute, so they can be locked in
+  `app/etc/config.php` for all installations of a shop. Numeric dimensions get the unit of the setting "Dimension
+  Unit". Products without description get their meta description, else the text of the template "Product Meta
+  Description".
 
 Prices are the final prices in the currency of the store, with or without tax like in the catalog. Configurable and
 grouped products get the lowest price of their variants or products; with "Aggregate Offer" they get the lowest and
 the highest price with an offer per variant or product, bundle products the lowest and highest price of their
 selections.
 
-On the product page, the main image is also added to the microdata of the Luma theme (`itemprop="image"`), whose
-gallery is built by JavaScript.
+**Shipping details** (`shippingDetails` of the offer, for the merchant listings of Google): the shipping rate of the
+setting, else the price of the carrier Flat Rate if it is active, the shipping countries (by default the allowed
+countries of the store) and the handling and transit days. **Return policy** (`hasMerchantReturnPolicy`): returns
+within a number of days (14 by default), without time limit or not permitted, the return method (by mail by default),
+the return fees (paid by the customer by default) and the countries.
+
+With the structured data of products, product pages have no microdata of the Luma theme (`itemscope` of
+`schema.org/Product` on the body and of `schema.org/Offer` on the price), so that search engines find one product per
+page instead of a second one without availability and description. Without it, the main image is added to that
+microdata (`itemprop="image"`), whose gallery is built by JavaScript.
 
 ## Meta tags
 
@@ -69,7 +80,9 @@ Stores > Configuration > Infrangible Solutions > Search Engine Optimizations:
   default: Magento's meta title and description).
 - **Rich Snippets**: Website (on by default) with Search Action, Organization with its properties, Product (on by
   default) with Aggregate Offer, Aggregate Rating (optionally on a scale of 0 to 100), Reviews and a Yes/No, an
-  attribute and a fallback attribute per further property, and the unit of the dimensions.
+  attribute and a fallback attribute per further property (brand and manufacturer also a default value), the unit of
+  the dimensions, Shipping Details (rate, countries, minimum and maximum handling and transit days) and Return Policy
+  (returns, days, method, fees, countries).
 - **Open Graph**, **Facebook**, **Twitter Card**, **Sitemap**: off by default.
 
 ## Requirements

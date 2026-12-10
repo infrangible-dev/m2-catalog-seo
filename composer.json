@@ -2,7 +2,7 @@
     "name": "infrangible/m2-catalog-seo",
     "description": "Adds structured data (rich snippets) for website, organization and products, Open Graph and Twitter Card tags, canonical links for home and CMS pages, and limits for title and description length.",
     "type": "magento2-module",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "license": "MIT",
     "keywords": [
         "Magento",
@@ -35,6 +35,7 @@
         "magento/module-cms": "~104.0.6",
         "magento/module-config": "~101.2.6",
         "magento/module-configurable-product": "~100.4.6",
+        "magento/module-directory": "~100.4.6",
         "magento/module-eav": "~102.1.6",
         "magento/module-grouped-product": "~100.4.6",
         "magento/module-review": "~100.4.6",
