@@ -43,7 +43,7 @@ class Check extends Action implements HttpPostActionInterface
     {
         $checked = $this->check->checkAll();
 
-        $this->messageManager->addSuccessMessage(__('Checked the structured data of %1 products.', $checked));
+        $this->messageManager->addSuccessMessage(__('Checked the structured data of %1 products.', $checked)->render());
 
         /** @var Redirect $redirect */
         $redirect = $this->resultFactory->create(ResultFactory::TYPE_REDIRECT);
