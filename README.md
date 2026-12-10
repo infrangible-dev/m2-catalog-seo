@@ -39,6 +39,26 @@ With the structured data of products, product pages have no microdata of the Lum
 page instead of a second one without availability and description. Without it, the main image is added to that
 microdata (`itemprop="image"`), whose gallery is built by JavaScript.
 
+## Check of the structured data
+
+The module checks the structured data of the products like Google does for merchant listings and product snippets,
+so that problems show up in the admin before the Search Console reports them:
+
+- **Critical problems** keep a product out of the rich results: no name, image, offer, price or currency, or a price
+  of zero.
+- **Warnings** are recommended fields that are missing: description, a global identifier (brand, GTIN or MPN),
+  availability, shipping details and return policy of the offer, and, if the shop has reviews, rating and reviews.
+
+The products with a page of their own are checked in every active store view, as on the product page, every night
+(cron job `infrangible_catalogseo_check_structured_data` at 3:15), after a product was saved in the admin, with the
+button "Check Now" of the report and with `bin/magento catalog:seo:check [--product <ID>]`, which lists the problems
+and ends with 1 if there are critical ones.
+
+- **Message** at the top of the admin: the numbers of products with critical problems and with warnings, with a link
+  to the report.
+- **Report** Reports > Marketing > Structured Data: the products with their problems in the words of the Search
+  Console and how to solve them with the settings of the module.
+
 ## Meta tags
 
 - **Open Graph**: type, title, description, URL and image (the logo) of category, CMS and other pages, and the name of
@@ -84,6 +104,8 @@ Stores > Configuration > Infrangible Solutions > Search Engine Optimizations:
   the dimensions, Shipping Details (rate, countries, minimum and maximum handling and transit days) and Return Policy
   (returns, days, method, fees, countries).
 - **Open Graph**, **Facebook**, **Twitter Card**, **Sitemap**: off by default.
+
+The report of the check needs the permission Reports > Marketing > Structured Data.
 
 ## Requirements
 

@@ -1,0 +1,21 @@
+{
+    "infrangible_catalogseo_problem": {
+        "column": {
+            "product_id": true,
+            "store_id": true,
+            "code": true,
+            "feature": true,
+            "severity": true,
+            "sku": true,
+            "name": true
+        },
+        "index": {
+            "INFRANGIBLE_CATALOGSEO_PROBLEM_STORE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "INFRANGIBLE_CATSEO_PROBLEM_PRD_ID_CAT_PRD_ENTT_ENTT_ID": true,
+            "INFRANGIBLE_CATALOGSEO_PROBLEM_STORE_ID_STORE_STORE_ID": true
+        }
+    }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="infrangible_catalogseo_problem" resource="default" engine="innodb" comment="Problems of the Structured Data of the Products">
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="varchar" name="code" length="32" nullable="false" comment="Code of the Problem"/>
+        <column xsi:type="varchar" name="feature" length="16" nullable="false" comment="merchant, snippet or all"/>
+        <column xsi:type="varchar" name="severity" length="16" nullable="false" comment="critical or warning"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false" comment="SKU of the Product"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="false" comment="Name of the Product in the Store View"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="product_id"/>
+            <column name="store_id"/>
+            <column name="code"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="INFRANGIBLE_CATSEO_PROBLEM_PRD_ID_CAT_PRD_ENTT_ENTT_ID" table="infrangible_catalogseo_problem" column="product_id" referenceTable="catalog_product_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="INFRANGIBLE_CATALOGSEO_PROBLEM_STORE_ID_STORE_STORE_ID" table="infrangible_catalogseo_problem" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="INFRANGIBLE_CATALOGSEO_PROBLEM_STORE_ID" indexType="btree">
+            <column name="store_id"/>
+        </index>
+    </table>
+</schema>

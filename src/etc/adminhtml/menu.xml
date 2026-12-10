@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Infrangible_CatalogSeo::structured_data_report" title="Structured Data" translate="title" module="Infrangible_CatalogSeo" sortOrder="110" parent="Magento_Reports::report_marketing" action="catalog_seo/report/index" resource="Infrangible_CatalogSeo::structured_data"/>
+    </menu>
+</config>

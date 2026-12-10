@@ -11,6 +11,7 @@
             <module name="Infrangible_Core"/>
             <module name="Infrangible_Foundation"/>
             <module name="Infrangible_Sitemap"/>
+            <module name="Magento_Backend"/>
             <module name="Magento_Catalog"/>
             <module name="Magento_Cms"/>
             <module name="Magento_Directory"/>

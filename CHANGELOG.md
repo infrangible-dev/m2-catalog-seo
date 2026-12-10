@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.0
+
+### Added
+
+- Check of the structured data of products like Google for merchant listings and product snippets: critical problems
+  (no name, image, offer, price or currency, a price of zero) and warnings (description, global identifier,
+  availability, shipping details, return policy, and with reviews in the shop rating and reviews). Products are
+  checked every night, after they were saved in the admin, with the button "Check Now" and with
+  `bin/magento catalog:seo:check`.
+- Message of the admin with the numbers of products with problems, and the report Reports > Marketing > Structured
+  Data with the problems of every product and how to solve them (permission `Infrangible_CatalogSeo::structured_data`).
+- Requires `magento/module-backend` and `symfony/console`.
+
 ## 2.3.0
 
 ### Added

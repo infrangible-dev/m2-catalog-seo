@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+use Infrangible\CatalogSeo\Block\Adminhtml\StructuredData;
+use Infrangible\CatalogSeo\Model\StructuredData\Validator;
+use Magento\Framework\Escaper;
+
+/** @var StructuredData $block */
+/** @var Escaper $escaper */
+
+$products = $block->getProducts();
+$counts = $block->getCounts();
+$checkedAt = $block->getCheckedAt();
+$severalStores = $block->hasSeveralStores();
+?>
+<form class="infrangible-catalog-seo-check" method="post" action="<?= $escaper->escapeUrl($block->getCheckUrl()) ?>">
+    <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+    <p>
+        <?= $escaper->escapeHtml(
+            __('The structured data of the products, checked like Google for merchant listings and product snippets.')
+        ) ?>
+        <?= $escaper->escapeHtml(
+            __('Every night, after a product was saved, with bin/magento catalog:seo:check and with this button.')
+        ) ?>
+        <a href="<?= $escaper->escapeUrl($block->getConfigUrl()) ?>"><?= $escaper->escapeHtml(__('Settings')) ?></a>
+    </p>
+    <p>
+        <?php if ($checkedAt === null): ?>
+            <?= $escaper->escapeHtml(__('The products were not checked yet.')) ?>
+        <?php else: ?>
+            <?= $escaper->escapeHtml(__('Last check of all products: %1', $checkedAt)) ?>
+        <?php endif; ?>
+        <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Check Now')) ?></button>
+    </p>
+</form>
+
+<section class="admin__page-section">
+    <div class="admin__page-section-title">
+        <span class="title">
+            <?= $escaper->escapeHtml(
+                __(
+                    '%1 products with critical problems, %2 products with warnings',
+                    $counts[Validator::SEVERITY_CRITICAL],
+                    $counts[Validator::SEVERITY_WARNING]
+                )
+            ) ?>
+        </span>
+    </div>
+    <p>
+        <?= $escaper->escapeHtml(
+            __('Critical problems keep a product out of the rich results of Google, warnings are recommended fields.')
+        ) ?>
+    </p>
+    <?php if (count($products) > 0): ?>
+        <table class="data-grid">
+            <thead>
+            <tr>
+                <th class="data-grid-th"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                <th class="data-grid-th"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                <?php if ($severalStores): ?>
+                    <th class="data-grid-th"><?= $escaper->escapeHtml(__('Store View')) ?></th>
+                <?php endif; ?>
+                <th class="data-grid-th"><?= $escaper->escapeHtml(__('Problems')) ?></th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($products as $product): ?>
+                <?php $productUrl = $block->getProductUrl($product['product_id'], $product['store_id']); ?>
+                <tr>
+                    <td>
+                        <a href="<?= $escaper->escapeUrl($productUrl) ?>">
+                            <?= $escaper->escapeHtml($product['name']) ?>
+                        </a>
+                    </td>
+                    <td><?= $escaper->escapeHtml($product['sku']) ?></td>
+                    <?php if ($severalStores): ?>
+                        <td><?= $escaper->escapeHtml($block->getStoreName($product['store_id'])) ?></td>
+                    <?php endif; ?>
+                    <td>
+                        <ul>
+                            <?php foreach ($product['problems'] as $problem): ?>
+                                <?php $advice = $block->getAdvice($problem['code']); ?>
+                                <?php $severity = $block->getSeverityLabel($problem['severity']); ?>
+                                <li>
+                                    <strong><?= $escaper->escapeHtml($severity) ?></strong>
+                                    (<?= $escaper->escapeHtml($block->getFeatureLabel($problem['feature'])) ?>):
+                                    <?= $escaper->escapeHtml($block->getMessage($problem['code'])) ?>
+                                    <?php if ($advice !== null): ?>
+                                        <br/><em><?= $escaper->escapeHtml($advice) ?></em>
+                                    <?php endif; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</section>
