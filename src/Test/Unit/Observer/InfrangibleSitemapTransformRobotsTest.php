@@ -34,8 +34,11 @@ class InfrangibleSitemapTransformRobotsTest extends TestCase
         $cmsPage = $this->createStub(Page::class);
         $cmsPage->method('getData')->willReturn('NOINDEX,NOFOLLOW');
 
-        $this->assertFalse($this->isInSitemap(['product_data' => ['meta_robots' => 'NOINDEX,FOLLOW']]));
-        $this->assertFalse($this->isInSitemap(['category_data' => ['meta_robots' => 'NOINDEX,FOLLOW']]));
+        // like the export of the sitemap
+        $robots = ['id' => 'NOINDEX,FOLLOW', 'value' => 'NOINDEX, FOLLOW'];
+
+        $this->assertFalse($this->isInSitemap(['product_data' => ['meta_robots' => $robots]]));
+        $this->assertFalse($this->isInSitemap(['category_data' => ['meta_robots' => $robots]]));
         $this->assertFalse($this->isInSitemap(['cms_page' => $cmsPage]));
     }
 
@@ -44,7 +47,9 @@ class InfrangibleSitemapTransformRobotsTest extends TestCase
      */
     public function testKeepsOtherPages(): void
     {
-        $this->assertTrue($this->isInSitemap(['product_data' => ['meta_robots' => 'INDEX,FOLLOW']]));
+        $robots = ['id' => 'INDEX,FOLLOW', 'value' => 'INDEX, FOLLOW'];
+
+        $this->assertTrue($this->isInSitemap(['product_data' => ['meta_robots' => $robots]]));
         $this->assertTrue($this->isInSitemap(['category_data' => ['name' => 'Bags']]));
         $this->assertTrue($this->isInSitemap(['cms_page' => $this->createStub(Page::class)]));
     }
