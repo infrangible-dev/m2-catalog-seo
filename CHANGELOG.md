@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0
+
+### Added
+
+- Robots (Search Engine Optimization) of products, categories and CMS pages: an own value for the robots of search
+  engines, for example `NOINDEX,FOLLOW`, instead of the default of the store view. For products and categories it can
+  be set per store view.
+- Products, categories and CMS pages with `NOINDEX` are left out of the sitemap of Infrangible Sitemap.
+
 ## 2.4.0
 
 ### Added

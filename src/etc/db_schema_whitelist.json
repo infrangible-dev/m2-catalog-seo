@@ -17,5 +17,10 @@
             "INFRANGIBLE_CATSEO_PROBLEM_PRD_ID_CAT_PRD_ENTT_ENTT_ID": true,
             "INFRANGIBLE_CATALOGSEO_PROBLEM_STORE_ID_STORE_STORE_ID": true
         }
+    },
+    "cms_page": {
+        "column": {
+            "meta_robots": true
+        }
     }
 }

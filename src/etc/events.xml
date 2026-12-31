@@ -11,14 +11,21 @@
     </event>
     <event name="infrangible_sitemap_attributes_category">
         <observer name="infrangible_catalogseo" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapAttributesCategory"/>
+        <observer name="infrangible_catalogseo_robots" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapAttributesRobots"/>
+    </event>
+    <event name="infrangible_sitemap_attributes_product">
+        <observer name="infrangible_catalogseo_robots" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapAttributesRobots"/>
     </event>
     <event name="infrangible_sitemap_transform_category">
         <observer name="infrangible_catalogseo" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapTransformCategory"/>
+        <observer name="infrangible_catalogseo_robots" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapTransformRobots"/>
     </event>
     <event name="infrangible_sitemap_transform_cms">
         <observer name="infrangible_catalogseo" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapTransformCms"/>
+        <observer name="infrangible_catalogseo_robots" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapTransformRobots"/>
     </event>
     <event name="infrangible_sitemap_transform_product">
         <observer name="infrangible_catalogseo" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapTransformProduct"/>
+        <observer name="infrangible_catalogseo_robots" instance="Infrangible\CatalogSeo\Observer\InfrangibleSitemapTransformRobots"/>
     </event>
 </config>

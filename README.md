@@ -77,6 +77,9 @@ and ends with 1 if there are critical ones.
   "{{name}}" by {{manufacturer}}[: {{technique}}[ on {{support}}]]. A unique piece.
   ```
 
+- **Robots** of single pages: products, categories (both per store view) and CMS pages have the field "Robots" in their
+  section "Search Engine Optimization", for example to keep a page out of the search results with `NOINDEX,FOLLOW`.
+  Without a value, the default of the store view applies (Content > Design > Configuration > Search Engine Robots).
 - **Titles and descriptions**: the page title, the meta title and the meta description are shortened to a maximum
   length, at the end of a word. The heading of the page stays complete.
 
@@ -89,7 +92,7 @@ versions.
 ## Sitemap
 
 With [Infrangible Sitemap](https://www.infrangible.dev/modules/sitemap), the URLs of products, categories and CMS pages
-get a PageMap with the title and, for products, the rating in half stars.
+get a PageMap with the title and, for products, the rating in half stars. Pages with the robots `NOINDEX` are left out.
 
 ## Configuration
 

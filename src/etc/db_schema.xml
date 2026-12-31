@@ -25,4 +25,7 @@
             <column name="store_id"/>
         </index>
     </table>
+    <table name="cms_page">
+        <column xsi:type="varchar" name="meta_robots" nullable="true" length="32" comment="Robots of Search Engines"/>
+    </table>
 </schema>
