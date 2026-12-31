@@ -46,6 +46,11 @@ class InfrangibleSitemapTransformRobots implements ObserverInterface
         $robots = $cmsPage instanceof Page ? $cmsPage->getData(Robots::ATTRIBUTE_CODE) :
             (is_array($entityData) ? $entityData[ Robots::ATTRIBUTE_CODE ] ?? null : null);
 
+        // the export has the selected option of an attribute as array with the keys "id" and "value"
+        if (is_array($robots)) {
+            $robots = $robots[ 'id' ] ?? null;
+        }
+
         if ($sitemapUrl instanceof ISitemapUrl && $this->robots->isNoIndex($robots)) {
             $sitemapUrl->setUrl('');
         }
