@@ -10,7 +10,9 @@ declare(strict_types=1);
 
 namespace Infrangible\CatalogSeo\Test\Unit\Plugin\Catalog\Helper\Product;
 
+use FeWeDev\Base\Variables;
 use Infrangible\CatalogSeo\Model\Product\MetaTemplate;
+use Infrangible\CatalogSeo\Model\Robots;
 use Infrangible\CatalogSeo\Plugin\Catalog\Helper\Product\View;
 use Infrangible\CatalogSeo\Test\Unit\ConfigTestCase;
 use Magento\Catalog\Helper\Data as CatalogHelper;
@@ -68,7 +70,12 @@ class ViewTest extends ConfigTestCase
 
         $subject = $this->createStub(Subject::class);
 
-        $plugin = new View($this->createConfig($settings), $metaTemplate, $catalogHelper);
+        $plugin = new View(
+            $this->createConfig($settings),
+            $metaTemplate,
+            $catalogHelper,
+            new Robots(new Variables())
+        );
 
         $this->assertSame($subject, $plugin->afterPrepareAndRender($subject, $subject, $resultPage));
 

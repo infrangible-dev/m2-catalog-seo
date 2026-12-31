@@ -27,4 +27,10 @@
     <type name="Magento\Catalog\Block\Product\View\Gallery">
         <plugin name="infrangible_catalogseo" type="Infrangible\CatalogSeo\Plugin\Catalog\Block\Product\View\Gallery"/>
     </type>
+    <type name="Magento\Catalog\Controller\Category\View">
+        <plugin name="infrangible_catalogseo" type="Infrangible\CatalogSeo\Plugin\Catalog\Controller\Category\View"/>
+    </type>
+    <type name="Magento\Cms\Helper\Page">
+        <plugin name="infrangible_catalogseo" type="Infrangible\CatalogSeo\Plugin\Cms\Helper\Page"/>
+    </type>
 </config>
