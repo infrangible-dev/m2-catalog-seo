@@ -110,11 +110,15 @@ Stores > Configuration > Infrangible Solutions > Search Engine Optimizations:
 
 The report of the check needs the permission Reports > Marketing > Structured Data.
 
+## Hyvä
+
+Hyvä themes are supported without another module.
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
 - PHP 8.1 or newer
-- The Luma theme or a theme based on it
+- A theme based on Luma, or a Hyvä theme
 
 ## Installation
 
